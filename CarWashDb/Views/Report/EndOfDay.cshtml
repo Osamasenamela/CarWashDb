@@ -1,0 +1,220 @@
+@using CarWashManagement.Models
+@model List<WashOrder>
+@{
+    ViewData["Title"] = "End of Day Report";
+}
+
+<div class="container-fluid mt-4">
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-calendar-check"></i> End of Day Report</h4>
+                <span class="badge bg-light text-dark">@ViewBag.Date.ToString("dddd, MMMM dd, yyyy")</span>
+            </div>
+        </div>
+        <div class="card-body">
+
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card border-primary">
+                        <div class="card-body text-center">
+                            <i class="bi bi-cart-check text-primary" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">@ViewBag.TotalOrders</h3>
+                            <p class="mb-0">Total Orders</p>
+                            <small class="text-muted">@ViewBag.CompletedOrders completed</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-success">
+                        <div class="card-body text-center">
+                            <i class="bi bi-cash-stack text-success" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">R @String.Format("{0:N2}", ViewBag.TotalRevenue)</h3>
+                            <p class="mb-0">Total Revenue</p>
+                            <small class="text-muted">All payments</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-warning">
+                        <div class="card-body text-center">
+                            <i class="bi bi-clock text-warning" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">@ViewBag.PeakHour:00</h3>
+                            <p class="mb-0">Peak Hour</p>
+                            <small class="text-muted">Busiest time</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-danger">
+                        <div class="card-body text-center">
+                            <i class="bi bi-exclamation-triangle text-danger" style="font-size: 2rem;"></i>
+                            <h3 class="mt-2">@ViewBag.UnpaidOrders</h3>
+                            <p class="mb-0">Unpaid Orders</p>
+                            <small class="text-muted">Need attention</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revenue Breakdown -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-wallet2"></i> Revenue Breakdown</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <i class="bi bi-cash" style="font-size: 2rem; color: #198754;"></i>
+                                <h6 class="mt-2">Cash</h6>
+                                <h4>R @String.Format("{0:N2}", ViewBag.CashRevenue)</h4>
+                                <small class="text-muted">@(ViewBag.TotalRevenue > 0 ? String.Format("{0:N1}%", (ViewBag.CashRevenue / ViewBag.TotalRevenue * 100)) : "0%")</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <i class="bi bi-credit-card" style="font-size: 2rem; color: #0d6efd;"></i>
+                                <h6 class="mt-2">Card</h6>
+                                <h4>R @String.Format("{0:N2}", ViewBag.CardRevenue)</h4>
+                                <small class="text-muted">@(ViewBag.TotalRevenue > 0 ? String.Format("{0:N1}%", (ViewBag.CardRevenue / ViewBag.TotalRevenue * 100)) : "0%")</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <i class="bi bi-bank" style="font-size: 2rem; color: #6c757d;"></i>
+                                <h6 class="mt-2">EFT</h6>
+                                <h4>R @String.Format("{0:N2}", ViewBag.EFTRevenue)</h4>
+                                <small class="text-muted">@(ViewBag.TotalRevenue > 0 ? String.Format("{0:N1}%", (ViewBag.EFTRevenue / ViewBag.TotalRevenue * 100)) : "0%")</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center p-3">
+                                <i class="bi bi-star-fill" style="font-size: 2rem; color: #ffc107;"></i>
+                                <h6 class="mt-2">Most Popular</h6>
+                                <h6 class="text-warning">@ViewBag.MostPopularService</h6>
+                                <small class="text-muted">Top service</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Details Table -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-list-check"></i> Order Details (@Model.Count)</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Time</th>
+                                        <th>Order #</th>
+                                        <th>Customer</th>
+                                        <th>Service</th>
+                                        <th>Amount</th>
+                                        <th>Payment</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var order in Model.OrderByDescending(o => o.OrderDate))
+                                    {
+                                        <tr>
+                                            <td>@order.OrderDate.ToString("HH:mm")</td>
+                                            <td><strong>@order.OrderNumber</strong></td>
+                                            <td>@(order.Customer?.FullName ?? "Walk-in")</td>
+                                            <td>@order.Service?.ServiceName</td>
+                                            <td><strong>R @String.Format("{0:N2}", order.FinalAmount)</strong></td>
+                                            <td>
+                                                @if (order.Payment != null)
+                                                {
+                                                    <span class="badge bg-success">@order.Payment.PaymentMethod</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-danger">Unpaid</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @switch (order.OrderStatus)
+                                                {
+                                                    case "Paid":
+                                                        <span class="badge bg-success">Paid</span>
+                                                        break;
+                                                    case "Completed":
+                                                        <span class="badge bg-info">Completed</span>
+                                                        break;
+                                                    case "InProgress":
+                                                        <span class="badge bg-warning">In Progress</span>
+                                                        break;
+                                                    default:
+                                                        <span class="badge bg-secondary">@order.OrderStatus</span>
+                                                        break;
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr class="table-success">
+                                        <th colspan="4">TOTALS</th>
+                                        <th>R @String.Format("{0:N2}", Model.Sum(o => o.FinalAmount))</th>
+                                        <th colspan="2"></th>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-5">
+                            <i class="bi bi-inbox" style="font-size: 4rem;"></i>
+                            <p class="mt-3">No orders for this date</p>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex gap-2">
+                <button class="btn btn-primary" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Print Report
+                </button>
+                <a href="/Report/ExportToExcel?startDate=@ViewBag.Date.ToString("yyyy-MM-dd")&endDate=@ViewBag.Date.ToString("yyyy-MM-dd")" class="btn btn-success">
+                    <i class="bi bi-file-excel"></i> Export to Excel
+                </a>
+                <a href="/Home/Dashboard" class="btn btn-secondary">
+                    <i class="bi bi-house"></i> Back to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-generate report on load
+        console.log('End of Day Report Generated');
+    </script>
+}
+
+<style>
+    @@media print {
+        .btn, .card-header { 
+            display: none !important; 
+        }
+        body {
+            font-size: 12pt;
+        }
+        .card {
+            border: none;
+            box-shadow: none;
+        }
+    }
+</style>

@@ -1,0 +1,172 @@
+@model CarWashManagement.Models.Shift
+@{
+    ViewData["Title"] = "My Shift";
+    var payments = ViewBag.Payments as List<CarWashManagement.Models.Payment> ?? new List<CarWashManagement.Models.Payment>();
+    var cashRevenue = ViewBag.CashRevenue ?? 0m;
+    var cardRevenue = ViewBag.CardRevenue ?? 0m;
+    var eftRevenue = ViewBag.EFTRevenue ?? 0m;
+    var qrRevenue = ViewBag.QRRevenue ?? 0m;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-clock"></i> My Active Shift</h2>
+    <div>
+        <span class="badge bg-success p-2"><i class="bi bi-circle-fill"></i> SHIFT OPEN</span>
+    </div>
+</div>
+
+<!-- Shift Information Card -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card border-primary">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Shift Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <p class="mb-2"><strong>Shift Number:</strong></p>
+                        <h4 class="text-primary">@Model.ShiftNumber</h4>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="mb-2"><strong>Shift Type:</strong></p>
+                        <h5>@Model.ShiftType</h5>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="mb-2"><strong>Opened At:</strong></p>
+                        <h5>@Model.OpeningTime.ToString("hh:mm tt")</h5>
+                    </div>
+                    <div class="col-md-3">
+                        <p class="mb-2"><strong>Duration:</strong></p>
+                        <h5>@((int)(DateTime.Now - Model.OpeningTime).TotalHours)h @((DateTime.Now - Model.OpeningTime).Minutes)m</h5>
+                    </div>
+                </div>
+                <hr />
+                <div class="row">
+                    <div class="col-md-4">
+                        <p class="mb-1 text-muted">Opening Float</p>
+                        <h4>R @Model.OpeningFloat.ToString("N2")</h4>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="mb-1 text-muted">Orders Processed</p>
+                        <h4>@payments.Count</h4>
+                    </div>
+                    <div class="col-md-4">
+                        <p class="mb-1 text-muted">Total Revenue</p>
+                        <h4>R @Model.TotalRevenue.ToString("N2")</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Breakdown -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-cash text-success" style="font-size: 2rem;"></i>
+                <p class="mb-1 mt-2">Cash</p>
+                <h4>R @cashRevenue.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-credit-card text-primary" style="font-size: 2rem;"></i>
+                <p class="mb-1 mt-2">Card</p>
+                <h4>R @cardRevenue.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-bank text-info" style="font-size: 2rem;"></i>
+                <p class="mb-1 mt-2">EFT</p>
+                <h4>R @eftRevenue.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="bi bi-qr-code text-warning" style="font-size: 2rem;"></i>
+                <p class="mb-1 mt-2">QR Code</p>
+                <h4>R @qrRevenue.ToString("N2")</h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-receipt"></i> Recent Transactions (@payments.Count)</h5>
+            </div>
+            <div class="card-body">
+                @if (payments.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Time</th>
+                                    <th>Order #</th>
+                                    <th>Customer</th>
+                                    <th>Method</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var payment in payments.OrderByDescending(p => p.PaymentDate).Take(10))
+                                {
+                                    <tr>
+                                        <td>@payment.PaymentDate.ToString("HH:mm")</td>
+                                        <td>@payment.WashOrder?.OrderNumber</td>
+                                        <td>@(payment.WashOrder?.Customer?.FullName ?? "Walk-in")</td>
+                                        <td><span class="badge bg-primary">@payment.PaymentMethod</span></td>
+                                        <td class="text-end">R @payment.Amount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">
+                        <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                        <p class="mt-2">No transactions yet</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="mb-3">Shift Actions</h5>
+                <div class="d-grid gap-2 d-md-flex">
+                    <a href="/Order/Create" class="btn btn-primary">
+                        <i class="bi bi-plus-circle"></i> Create Order
+                    </a>
+                    <a href="/Order/Queue" class="btn btn-info">
+                        <i class="bi bi-list"></i> View Queue
+                    </a>
+                    <a href="/Shift/CloseShift?shiftId=@Model.ShiftID" class="btn btn-danger">
+                        <i class="bi bi-lock"></i> Close Shift
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

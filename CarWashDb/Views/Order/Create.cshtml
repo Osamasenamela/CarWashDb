@@ -1,0 +1,190 @@
+@model CarWashManagement.ViewModels.CreateOrderViewModel
+@{
+    ViewData["Title"] = "Create New Order";
+}
+
+<div class="container-fluid mt-3">
+    <div class="card">
+        <div class="card-header bg-success text-white">
+            <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Create New Order</h4>
+        </div>
+        <div class="card-body">
+
+            <form asp-action="Create" method="post" id="orderForm">
+                @Html.AntiForgeryToken()
+
+                <div class="row">
+                    <!-- Customer Info -->
+                    <div class="col-md-6">
+                        <div class="card mb-3 border-primary">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">Customer Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Phone Number *</label>
+                                    <input type="tel" 
+                                           asp-for="CustomerPhoneNumber" 
+                                           class="form-control form-control-lg" 
+                                           placeholder="0821234567"
+                                           required 
+                                           minlength="10"
+                                           maxlength="15" />
+                                    <small class="text-danger">Required for tracking and loyalty</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">License Plate *</label>
+                                    <input type="text" 
+                                           asp-for="VehicleNumberPlate" 
+                                           class="form-control form-control-lg" 
+                                           placeholder="ABC123GP"
+                                           style="text-transform: uppercase;"
+                                           required 
+                                           minlength="3"
+                                           maxlength="10" />
+                                    <small class="text-danger">Required for vehicle tracking</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Service Selection -->
+                    <div class="col-md-6">
+                        <div class="card mb-3 border-info">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0">Service Details</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-3">
+                                    <label class="form-label">Vehicle Type *</label>
+                                    <select asp-for="VehicleTypeID" 
+                                            class="form-select form-select-lg" 
+                                            id="vehicleType" 
+                                            required>
+                                        <option value="">-- Select --</option>
+                                        @if (ViewBag.VehicleTypes != null)
+                                        {
+                                            @foreach (var item in (SelectList)ViewBag.VehicleTypes)
+                                            {
+                                                <option value="@item.Value">@item.Text</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Service *</label>
+                                    <select asp-for="ServiceID" 
+                                            class="form-select form-select-lg" 
+                                            id="service" 
+                                            required>
+                                        <option value="">-- Select --</option>
+                                        @if (ViewBag.Services != null)
+                                        {
+                                            @foreach (var item in (SelectList)ViewBag.Services)
+                                            {
+                                                <option value="@item.Value">@item.Text</option>
+                                            }
+                                        }
+                                    </select>
+                                </div>
+
+                                <div class="alert alert-success">
+                                    <strong>Amount: R <span id="finalAmount">0.00</span></strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-success btn-lg" id="btnSubmit">
+                        <i class="bi bi-check-circle"></i> Create Order & Print Receipt
+                    </button>
+                    <a href="/Home/Dashboard" class="btn btn-secondary">
+                        <i class="bi bi-x"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let currentPrice = 0;
+
+            // Calculate price
+            $('#vehicleType, #service').change(function() {
+                const vehicleTypeId = $('#vehicleType').val();
+                const serviceId = $('#service').val();
+
+                if (vehicleTypeId && serviceId) {
+                    $.get('/Order/GetServicePrice', {
+                        serviceId: serviceId,
+                        vehicleTypeId: vehicleTypeId
+                    }, function(data) {
+                        currentPrice = data.price;
+                        $('#finalAmount').text(currentPrice.toFixed(2));
+                    });
+                }
+            });
+
+            // Form submission with success handling
+            $('#orderForm').submit(function(e) {
+                e.preventDefault();
+                
+                const phone = $('input[name="CustomerPhoneNumber"]').val();
+                const plate = $('input[name="VehicleNumberPlate"]').val();
+                const vehicleType = $('#vehicleType').val();
+                const service = $('#service').val();
+
+                // Validate
+                if (!phone || phone.length < 10) {
+                    alert('Please enter a valid phone number');
+                    return false;
+                }
+
+                if (!plate || plate.length < 3) {
+                    alert('Please enter a valid license plate');
+                    return false;
+                }
+
+                if (!vehicleType || !service) {
+                    alert('Please select vehicle type and service');
+                    return false;
+                }
+
+                // Disable button
+                $('#btnSubmit').prop('disabled', true).html('<i class="bi bi-hourglass"></i> Creating...');
+
+                // Submit form
+                $.ajax({
+                    type: 'POST',
+                    url: $(this).attr('action'),
+                    data: $(this).serialize(),
+                    success: function(response) {
+                        // Show success message
+                        alert('✅ Order created successfully!');
+                        
+                        // Open receipt in new window for printing
+                        if (response.orderId) {
+                            window.open('/Order/Receipt/' + response.orderId, '_blank', 'width=400,height=600');
+                        }
+                        
+                        // Redirect to dashboard after 1 second
+                        setTimeout(function() {
+                            window.location.href = '/Home/Dashboard';
+                        }, 1000);
+                    },
+                    error: function() {
+                        alert('Error creating order. Please try again.');
+                        $('#btnSubmit').prop('disabled', false).html('<i class="bi bi-check-circle"></i> Create Order');
+                    }
+                });
+            });
+        });
+    </script>
+}

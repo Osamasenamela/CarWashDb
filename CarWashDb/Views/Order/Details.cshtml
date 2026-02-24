@@ -1,0 +1,170 @@
+@using CarWashManagement.Models
+@model WashOrder
+@{
+    ViewData["Title"] = $"Order {Model.OrderNumber}";
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="bi bi-receipt"></i> Order Details: @Model.OrderNumber
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Order Information</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <th>Order Number:</th>
+                                <td>@Model.OrderNumber</td>
+                            </tr>
+                            <tr>
+                                <th>Date:</th>
+                                <td>@Model.OrderDate.ToString("MMM dd, yyyy HH:mm")</td>
+                            </tr>
+                            <tr>
+                                <th>Status:</th>
+                                <td><span class="@Model.StatusBadgeClass">@Model.OrderStatus</span></td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Customer Information</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <th>Customer:</th>
+                                <td>@(Model.Customer?.FullName ?? "Walk-in Customer")</td>
+                            </tr>
+                            @if (Model.Customer != null)
+                            {
+                                <tr>
+                                    <th>Phone:</th>
+                                    <td>@Model.Customer.PhoneNumber</td>
+                                </tr>
+                                <tr>
+                                    <th>Loyalty Points:</th>
+                                    <td>@Model.Customer.LoyaltyPoints</td>
+                                </tr>
+                            }
+                        </table>
+                    </div>
+                </div>
+
+                <hr />
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Service Information</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <th>Vehicle Type:</th>
+                                <td>@Model.VehicleType?.TypeName</td>
+                            </tr>
+                            <tr>
+                                <th>Service:</th>
+                                <td>@Model.Service?.ServiceName</td>
+                            </tr>
+                            @if (Model.Vehicle != null)
+                            {
+                                <tr>
+                                    <th>License Plate:</th>
+                                    <td>@Model.Vehicle.NumberPlate</td>
+                                </tr>
+                            }
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-muted">Pricing</h6>
+                        <table class="table table-sm">
+                            <tr>
+                                <th>Service Price:</th>
+                                <td>R @Model.TotalAmount.ToString("N2")</td>
+                            </tr>
+                            <tr>
+                                <th>Discount:</th>
+                                <td>R @Model.Discount.ToString("N2")</td>
+                            </tr>
+                            <tr class="table-success">
+                                <th>Final Amount:</th>
+                                <th>R @Model.FinalAmount.ToString("N2")</th>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <hr />
+                    <h6 class="text-muted">Notes</h6>
+                    <p>@Model.Notes</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Actions</h5>
+            </div>
+            <div class="card-body">
+                @if (Model.OrderStatus == "Waiting")
+                {
+                    <form method="post" asp-action="UpdateStatus" asp-route-id="@Model.OrderID">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="status" value="InProgress" />
+                        <button type="submit" class="btn btn-info w-100 mb-2">
+                            <i class="bi bi-play-circle"></i> Start Washing
+                        </button>
+                    </form>
+                }
+
+                @if (Model.OrderStatus == "InProgress")
+                {
+                    <form method="post" asp-action="UpdateStatus" asp-route-id="@Model.OrderID">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="status" value="Completed" />
+                        <button type="submit" class="btn btn-success w-100 mb-2">
+                            <i class="bi bi-check-circle"></i> Mark Complete
+                        </button>
+                    </form>
+                }
+
+                @if (Model.OrderStatus == "Completed")
+                {
+                    <a href="/Payment/Process/@Model.OrderID" class="btn btn-primary w-100 mb-2">
+                        <i class="bi bi-cash"></i> Process Payment
+                    </a>
+                }
+
+                <a href="/Order/Create" class="btn btn-secondary w-100">
+                    <i class="bi bi-arrow-left"></i> Back to Create Order
+                </a>
+            </div>
+        </div>
+
+        @if (Model.OrderStatus == "InProgress" || Model.OrderStatus == "Completed")
+        {
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">Timeline</h6>
+                </div>
+                <div class="card-body">
+                    <p><strong>Created:</strong> @Model.OrderDate.ToString("HH:mm")</p>
+                    @if (Model.StartTime.HasValue)
+                    {
+                        <p><strong>Started:</strong> @Model.StartTime.Value.ToString("HH:mm")</p>
+                    }
+                    @if (Model.EndTime.HasValue)
+                    {
+                        <p><strong>Completed:</strong> @Model.EndTime.Value.ToString("HH:mm")</p>
+                        <p><strong>Duration:</strong> @Model.ServiceTimeMinutes minutes</p>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>

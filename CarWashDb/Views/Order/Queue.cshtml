@@ -1,0 +1,145 @@
+@using CarWashManagement.Models
+@model List<WashOrder>
+@{
+    ViewData["Title"] = "Order Queue";
+    var waiting = Model?.Where(o => o.OrderStatus == "Waiting").ToList() ?? new List<WashOrder>();
+    var inProgress = Model?.Where(o => o.OrderStatus == "InProgress").ToList() ?? new List<WashOrder>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-list-ol"></i> Order Queue</h2>
+    <div>
+        <a href="/Order/Create" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> New Order
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card border-warning">
+            <div class="card-body">
+                <h5 class="card-title text-warning">
+                    <i class="bi bi-hourglass-split"></i> Waiting
+                </h5>
+                <h2>@waiting.Count</h2>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card border-info">
+            <div class="card-body">
+                <h5 class="card-title text-info">
+                    <i class="bi bi-droplet"></i> In Progress
+                </h5>
+                <h2>@inProgress.Count</h2>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Waiting Orders -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning text-white">
+                <h5 class="mb-0">Waiting (@waiting.Count)</h5>
+            </div>
+            <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                @if (waiting.Any())
+                {
+                    @foreach (var order in waiting)
+                    {
+                        <div class="card mb-3 border-warning">
+                            <div class="card-body">
+                                <h6>
+                                    <a href="/Order/Details/@order.OrderID">@order.OrderNumber</a>
+                                </h6>
+                                <p class="mb-1">
+                                    <strong>Customer:</strong> @(order.Customer?.FullName ?? "Walk-in")<br/>
+                                    <strong>Service:</strong> @order.Service?.ServiceName<br/>
+                                    <strong>Vehicle:</strong> @order.VehicleType?.TypeName<br/>
+                                    <strong>Amount:</strong> R @order.FinalAmount.ToString("N2")
+                                </p>
+                                <p class="text-muted small mb-2">
+                                    Waiting: @((int)(DateTime.Now - order.OrderDate).TotalMinutes) minutes
+                                </p>
+                                <form method="post" asp-action="UpdateStatus" asp-route-id="@order.OrderID" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="status" value="InProgress" />
+                                    <button type="submit" class="btn btn-sm btn-info">
+                                        <i class="bi bi-play"></i> Start Washing
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                        <p class="mt-2">No orders waiting</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- In Progress Orders -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">In Progress (@inProgress.Count)</h5>
+            </div>
+            <div class="card-body" style="max-height: 600px; overflow-y: auto;">
+                @if (inProgress.Any())
+                {
+                    @foreach (var order in inProgress)
+                    {
+                        <div class="card mb-3 border-info">
+                            <div class="card-body">
+                                <h6>
+                                    <a href="/Order/Details/@order.OrderID">@order.OrderNumber</a>
+                                </h6>
+                                <p class="mb-1">
+                                    <strong>Customer:</strong> @(order.Customer?.FullName ?? "Walk-in")<br/>
+                                    <strong>Service:</strong> @order.Service?.ServiceName<br/>
+                                    <strong>Washer:</strong> @(order.AssignedWasher?.FullName ?? "Unassigned")<br/>
+                                    <strong>Amount:</strong> R @order.FinalAmount.ToString("N2")
+                                </p>
+                                <p class="text-muted small mb-2">
+                                    Duration: @(order.StartTime.HasValue ? (int)(DateTime.Now - order.StartTime.Value).TotalMinutes : 0) minutes
+                                </p>
+                                <form method="post" asp-action="UpdateStatus" asp-route-id="@order.OrderID" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="status" value="Completed" />
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check"></i> Mark Complete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-inbox" style="font-size: 3rem;"></i>
+                        <p class="mt-2">No orders in progress</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Auto-refresh every 10 seconds
+        setTimeout(function() {
+            location.reload();
+        }, 10000);
+    </script>
+}

@@ -1,0 +1,221 @@
+@using CarWashManagement.Models
+@model List<Customer>
+@{
+    ViewData["Title"] = "Customer Management";
+}
+
+<div class="container-fluid mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="mb-0"><i class="bi bi-people"></i> Customer Management</h4>
+                <a href="/Customer/Create" class="btn btn-light btn-sm">
+                    <i class="bi bi-plus"></i> Add Customer
+                </a>
+            </div>
+        </div>
+        <div class="card-body">
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show">
+                    @TempData["Success"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <!-- Search Bar -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <input type="text" id="searchCustomer" class="form-control" placeholder="Search by name, phone, or plate..." />
+                        </div>
+                        <div class="col-md-3">
+                            <select id="filterLoyalty" class="form-select">
+                                <option value="">All Customers</option>
+                                <option value="vip">VIP (50+ visits)</option>
+                                <option value="gold">Gold (20-49 visits)</option>
+                                <option value="silver">Silver (10-19 visits)</option>
+                                <option value="bronze">Bronze (5-9 visits)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button class="btn btn-primary" onclick="filterCustomers()">
+                                <i class="bi bi-funnel"></i> Filter
+                            </button>
+                            <button class="btn btn-success" onclick="exportToExcel()">
+                                <i class="bi bi-file-excel"></i> Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customers Table -->
+            <div class="table-responsive">
+                <table class="table table-hover" id="customersTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Full Name</th>
+                            <th>Phone Number</th>
+                            <th>Email</th>
+                            <th>License Plates</th>
+                            <th>Total Visits</th>
+                            <th>Loyalty Points</th>
+                            <th>Tier</th>
+                            <th>Last Visit</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var customer in Model.OrderByDescending(c => c.LoyaltyPoints))
+                            {
+                                var tier = customer.LoyaltyPoints >= 500 ? "VIP" :
+                                          customer.LoyaltyPoints >= 300 ? "Gold" :
+                                          customer.LoyaltyPoints >= 150 ? "Silver" : "Bronze";
+                                var tierColor = tier == "VIP" ? "danger" :
+                                               tier == "Gold" ? "warning" :
+                                               tier == "Silver" ? "info" : "secondary";
+                                
+                                <tr>
+                                    <td>@customer.CustomerID</td>
+                                    <td><strong>@customer.FullName</strong></td>
+                                    <td>
+                                        <i class="bi bi-phone"></i> @customer.PhoneNumber
+                                    </td>
+                                    <td>@(customer.Email ?? "-")</td>
+                                    <td>
+                                        @if (customer.Vehicles != null && customer.Vehicles.Any())
+                                        {
+                                            @foreach (var vehicle in customer.Vehicles)
+                                            {
+                                                <span class="badge bg-primary me-1">
+                                                    <i class="bi bi-car-front"></i> @vehicle.NumberPlate
+                                                </span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">No vehicles</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-success">@(customer.WashOrders?.Count ?? 0)</span>
+                                    </td>
+                                    <td>
+                                        <strong class="text-warning">@customer.LoyaltyPoints pts</strong>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-@tierColor">@tier</span>
+                                    </td>
+                                    <td>
+                                        @if (customer.LastVisitDate.HasValue)
+                                        {
+                                            @customer.LastVisitDate.Value.ToString("dd MMM yyyy")
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">Never</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="/Customer/Details/@customer.CustomerID" class="btn btn-sm btn-info" title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <a href="/Customer/Edit/@customer.CustomerID" class="btn btn-sm btn-warning" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a href="/Vehicle/History/@(customer.Vehicles?.FirstOrDefault()?.NumberPlate ?? "")" class="btn btn-sm btn-primary" title="Wash History">
+                                                <i class="bi bi-clock-history"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="10" class="text-center text-muted">
+                                    No customers found
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Summary Stats -->
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3>@Model.Count</h3>
+                            <p class="mb-0">Total Customers</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3>@Model.Count(c => c.LoyaltyPoints >= 500)</h3>
+                            <p class="mb-0">VIP Customers</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3>@Model.Sum(c => c.LoyaltyPoints)</h3>
+                            <p class="mb-0">Total Loyalty Points</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h3>@Model.Sum(c => c.WashOrders?.Count ?? 0)</h3>
+                            <p class="mb-0">Total Washes</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function filterCustomers() {
+            var search = $('#searchCustomer').val().toLowerCase();
+            var loyalty = $('#filterLoyalty').val();
+            
+            $('#customersTable tbody tr').each(function() {
+                var row = $(this);
+                var text = row.text().toLowerCase();
+                var points = parseInt(row.find('td:eq(6)').text()) || 0;
+                
+                var matchSearch = search === '' || text.includes(search);
+                var matchLoyalty = true;
+                
+                if (loyalty === 'vip') matchLoyalty = points >= 500;
+                else if (loyalty === 'gold') matchLoyalty = points >= 300 && points < 500;
+                else if (loyalty === 'silver') matchLoyalty = points >= 150 && points < 300;
+                else if (loyalty === 'bronze') matchLoyalty = points < 150;
+                
+                row.toggle(matchSearch && matchLoyalty);
+            });
+        }
+        
+        $('#searchCustomer').on('keyup', filterCustomers);
+        
+        function exportToExcel() {
+            window.location.href = '/Customer/ExportToExcel';
+        }
+    </script>
+}

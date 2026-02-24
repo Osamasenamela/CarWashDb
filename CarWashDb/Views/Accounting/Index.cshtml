@@ -1,0 +1,291 @@
+@{
+    ViewData["Title"] = "Business Accounting";
+}
+
+<div class="container-fluid mt-4">
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            <h4 class="mb-0"><i class="bi bi-calculator"></i> Business Accounting Dashboard</h4>
+        </div>
+        <div class="card-body">
+
+            <!-- Date Range Selector -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Start Date</label>
+                            <input type="date" name="startDate" class="form-control" value="@ViewBag.StartDate" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">End Date</label>
+                            <input type="date" name="endDate" class="form-control" value="@ViewBag.EndDate" />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> Generate Report
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" class="btn btn-success w-100" onclick="exportAccounting()">
+                                <i class="bi bi-file-excel"></i> Export to Excel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Revenue Summary -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card border-success">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Revenue</h6>
+                            <h2 class="text-success">R @String.Format("{0:N2}", ViewBag.TotalRevenue ?? 0)</h2>
+                            <small class="text-muted">All payments received</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-primary">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Orders</h6>
+                            <h2 class="text-primary">@(ViewBag.TotalOrders ?? 0)</h2>
+                            <small class="text-muted">Completed washes</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-warning">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Average Order Value</h6>
+                            <h2 class="text-warning">R @String.Format("{0:N2}", ViewBag.AvgOrderValue ?? 0)</h2>
+                            <small class="text-muted">Per wash</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-danger">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Outstanding</h6>
+                            <h2 class="text-danger">R @String.Format("{0:N2}", ViewBag.Outstanding ?? 0)</h2>
+                            <small class="text-muted">Unpaid orders</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revenue Breakdown by Payment Method -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pie-chart"></i> Revenue Breakdown by Payment Method</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="p-3 border-start border-success border-4">
+                                <h6>Cash Payments</h6>
+                                <h3 class="text-success">R @String.Format("{0:N2}", ViewBag.CashRevenue ?? 0)</h3>
+                                <small>@(ViewBag.TotalRevenue > 0 ? String.Format("{0:N1}%", ((ViewBag.CashRevenue ?? 0) / ViewBag.TotalRevenue * 100)) : "0%") of total</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 border-start border-primary border-4">
+                                <h6>Card Payments</h6>
+                                <h3 class="text-primary">R @String.Format("{0:N2}", ViewBag.CardRevenue ?? 0)</h3>
+                                <small>@(ViewBag.TotalRevenue > 0 ? String.Format("{0:N1}%", ((ViewBag.CardRevenue ?? 0) / ViewBag.TotalRevenue * 100)) : "0%") of total</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 border-start border-info border-4">
+                                <h6>EFT Payments</h6>
+                                <h3 class="text-info">R @String.Format("{0:N2}", ViewBag.EFTRevenue ?? 0)</h3>
+                                <small>@(ViewBag.TotalRevenue > 0 ? String.Format("{0:N1}%", ((ViewBag.EFTRevenue ?? 0) / ViewBag.TotalRevenue * 100)) : "0%") of total</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cars Washed by Type -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-car-front"></i> Cars Washed by Vehicle Type</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Vehicle Type</th>
+                                    <th>Number of Washes</th>
+                                    <th>Total Revenue</th>
+                                    <th>Average Price</th>
+                                    <th>% of Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.VehicleTypeStats != null)
+                                {
+                                    @foreach (var stat in ViewBag.VehicleTypeStats)
+                                    {
+                                        <tr>
+                                            <td><strong>@stat.TypeName</strong></td>
+                                            <td>@stat.Count</td>
+                                            <td>R @String.Format("{0:N2}", stat.Revenue)</td>
+                                            <td>R @String.Format("{0:N2}", stat.AvgPrice)</td>
+                                            <td>@String.Format("{0:N1}%", stat.Percentage)</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Performance -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-graph-up"></i> Service Performance</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Service</th>
+                                    <th>Times Ordered</th>
+                                    <th>Total Revenue</th>
+                                    <th>Average Price</th>
+                                    <th>% of Revenue</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.ServiceStats != null)
+                                {
+                                    @foreach (var stat in ViewBag.ServiceStats)
+                                    {
+                                        <tr>
+                                            <td><strong>@stat.ServiceName</strong></td>
+                                            <td>@stat.TimesOrdered</td>
+                                            <td>R @String.Format("{0:N2}", stat.Revenue)</td>
+                                            <td>R @String.Format("{0:N2}", stat.AvgPrice)</td>
+                                            <td>@String.Format("{0:N1}%", stat.Percentage)</td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Monthly Comparison -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-calendar3"></i> Monthly Comparison</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Orders</th>
+                                    <th>Revenue</th>
+                                    <th>Avg Order Value</th>
+                                    <th>Growth</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (ViewBag.MonthlyStats != null)
+                                {
+                                    @foreach (var stat in ViewBag.MonthlyStats)
+                                    {
+                                        <tr>
+                                            <td><strong>@stat.MonthName</strong></td>
+                                            <td>@stat.Orders</td>
+                                            <td>R @String.Format("{0:N2}", stat.Revenue)</td>
+                                            <td>R @String.Format("{0:N2}", stat.AvgValue)</td>
+                                            <td>
+                                                @if (stat.Growth > 0)
+                                                {
+                                                    <span class="text-success">
+                                                        <i class="bi bi-arrow-up"></i> @String.Format("{0:N1}%", stat.Growth)
+                                                    </span>
+                                                }
+                                                else if (stat.Growth < 0)
+                                                {
+                                                    <span class="text-danger">
+                                                        <i class="bi bi-arrow-down"></i> @String.Format("{0:N1}%", Math.Abs(stat.Growth))
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">-</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Key Metrics -->
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6><i class="bi bi-people"></i> Customer Metrics</h6>
+                            <ul class="list-unstyled">
+                                <li>Total Customers: <strong>@(ViewBag.TotalCustomers ?? 0)</strong></li>
+                                <li>New Customers: <strong>@(ViewBag.NewCustomers ?? 0)</strong></li>
+                                <li>Repeat Rate: <strong>@(ViewBag.RepeatRate ?? 0)%</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6><i class="bi bi-clock-history"></i> Operational Metrics</h6>
+                            <ul class="list-unstyled">
+                                <li>Avg Service Time: <strong>@(ViewBag.AvgServiceTime ?? 0) min</strong></li>
+                                <li>Daily Average: <strong>@(ViewBag.DailyAverage ?? 0) washes</strong></li>
+                                <li>Peak Hour: <strong>@(ViewBag.PeakHour ?? 0):00</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6><i class="bi bi-cash-coin"></i> Financial Metrics</h6>
+                            <ul class="list-unstyled">
+                                <li>Discounts Given: <strong>R @String.Format("{0:N2}", ViewBag.TotalDiscounts ?? 0)</strong></li>
+                                <li>Contract Revenue: <strong>R @String.Format("{0:N2}", ViewBag.ContractRevenue ?? 0)</strong></li>
+                                <li>Walk-in Revenue: <strong>R @String.Format("{0:N2}", ViewBag.WalkInRevenue ?? 0)</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function exportAccounting() {
+            var startDate = $('input[name="startDate"]').val();
+            var endDate = $('input[name="endDate"]').val();
+            window.location.href = '/Accounting/ExportToExcel?startDate=' + startDate + '&endDate=' + endDate;
+        }
+    </script>
+}

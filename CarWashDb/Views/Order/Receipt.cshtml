@@ -1,0 +1,194 @@
+@using CarWashManagement.Models
+@model WashOrder
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Receipt - @Model.OrderNumber</title>
+    <style>
+        @@media print {
+            body {
+                width: 80mm;
+                margin: 0;
+                padding: 0;
+            }
+        }
+        
+        body {
+            font-family: 'Courier New', monospace;
+            width: 80mm;
+            margin: 0 auto;
+            padding: 5mm;
+            font-size: 12pt;
+        }
+        
+        .header {
+            text-align: center;
+            font-weight: bold;
+            font-size: 16pt;
+            margin-bottom: 5mm;
+        }
+        
+        .divider {
+            border-top: 1px dashed #000;
+            margin: 3mm 0;
+        }
+        
+        .row {
+            display: flex;
+            justify-content: space-between;
+            margin: 2mm 0;
+        }
+        
+        .label {
+            font-weight: bold;
+        }
+        
+        .total {
+            font-size: 14pt;
+            font-weight: bold;
+            margin-top: 5mm;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 10mm;
+            font-size: 10pt;
+        }
+        
+        @@page {
+            size: 80mm auto;
+            margin: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        ABC CAR WASH
+    </div>
+    
+    <div class="divider"></div>
+    
+    <div class="row">
+        <span class="label">Date:</span>
+        <span>@Model.OrderDate.Day @Model.OrderDate.ToString("MMM") @Model.OrderDate.Year @Model.OrderDate.ToString("HH:mm")</span>
+    </div>
+    
+    <div class="row">
+        <span class="label">Order #:</span>
+        <span>@Model.OrderNumber</span>
+    </div>
+    
+    <div class="divider"></div>
+    
+    <div class="row">
+        <span class="label">Customer:</span>
+        <span>@(Model.Customer?.FullName ?? "Walk-in")</span>
+    </div>
+    
+    @if (!string.IsNullOrEmpty(Model.Vehicle?.NumberPlate))
+    {
+        <div class="row">
+            <span class="label">Plate:</span>
+            <span>@Model.Vehicle.NumberPlate</span>
+        </div>
+    }
+    
+    <div class="row">
+        <span class="label">Car:</span>
+        <span>@(Model.VehicleType?.TypeName ?? "")</span>
+    </div>
+    
+    <div class="divider"></div>
+    
+    <div class="row">
+        <span class="label">Service:</span>
+        <span></span>
+    </div>
+    
+    <div class="row">
+        <span>@(Model.Service?.ServiceName ?? "")</span>
+        <span>R @String.Format("{0:N2}", Model.TotalAmount)</span>
+    </div>
+    
+    @if (Model.Discount > 0)
+    {
+        <div class="row">
+            <span>Discount:</span>
+            <span>-R @String.Format("{0:N2}", Model.Discount)</span>
+        </div>
+    }
+    
+    <div class="divider"></div>
+    
+    <div class="row total">
+        <span>TOTAL:</span>
+        <span>R @String.Format("{0:N2}", Model.FinalAmount)</span>
+    </div>
+    
+    @if (Model.Payment != null)
+    {
+        <div class="row">
+            <span class="label">Payment:</span>
+            <span>@Model.Payment.PaymentMethod</span>
+        </div>
+        
+        @if (Model.Payment.PaymentMethod == "Cash" && Model.Payment.ChangeGiven > 0)
+        {
+            <div class="row">
+                <span>Cash Received:</span>
+                <span>R @String.Format("{0:N2}", Model.Payment.CashReceived ?? 0)</span>
+            </div>
+            <div class="row">
+                <span>Change:</span>
+                <span>R @String.Format("{0:N2}", Model.Payment.ChangeGiven)</span>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="row">
+            <span class="label">Status:</span>
+            <span>UNPAID</span>
+        </div>
+    }
+    
+    <div class="divider"></div>
+    
+    @if (Model.Customer != null)
+    {
+        <div style="text-align: center; margin: 5mm 0;">
+            <div><strong>Loyalty Points</strong></div>
+            <div>This visit: +@((int)Model.FinalAmount) points</div>
+            <div>Total: @Model.Customer.LoyaltyPoints points</div>
+            @if (Model.Customer.LoyaltyPoints >= 400)
+            {
+                <div style="margin-top: 3mm; font-weight: bold;">
+                    *** FREE WASH EARNED! ***
+                </div>
+            }
+        </div>
+    }
+    
+    <div class="footer">
+        Thank you for your business!<br/>
+        Visit us again soon<br/>
+        <br/>
+        Tel: 012-345-6789<br/>
+        www.abccarwash.co.za
+    </div>
+    
+    <script>
+        // Auto-print when page loads
+        window.onload = function() {
+            window.print();
+            // Close after printing (optional)
+            // setTimeout(function() { window.close(); }, 1000);
+        };
+    </script>
+</body>
+</html>

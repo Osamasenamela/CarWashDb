@@ -1,0 +1,189 @@
+@{
+    ViewData["Title"] = "Unpaid Transactions";
+}
+
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-danger text-white">
+            <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Unpaid Transactions Report</h4>
+        </div>
+        <div class="card-body">
+            
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card border-danger">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Unpaid</h6>
+                            <h3 class="text-danger">R 1,250.00</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-warning">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Pending Orders</h6>
+                            <h3 class="text-warning">5</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-info">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Oldest Unpaid</h6>
+                            <h3 class="text-info">2 days</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card border-secondary">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Corporate Accounts</h6>
+                            <h3>3</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Options -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Date Range</label>
+                            <select class="form-select">
+                                <option>Today</option>
+                                <option>Last 7 Days</option>
+                                <option selected>Last 30 Days</option>
+                                <option>All Time</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Status</label>
+                            <select class="form-select">
+                                <option>All Unpaid</option>
+                                <option>Completed (Unpaid)</option>
+                                <option>In Progress</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Customer Type</label>
+                            <select class="form-select">
+                                <option>All</option>
+                                <option>Walk-in</option>
+                                <option>Regular</option>
+                                <option>Corporate</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-funnel"></i> Apply Filters
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Unpaid Orders Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-list"></i> Unpaid Orders</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Order #</th>
+                                    <th>Customer</th>
+                                    <th>Service</th>
+                                    <th>Amount</th>
+                                    <th>Days Unpaid</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Example rows -->
+                                <tr class="table-danger">
+                                    <td>Feb 16, 2026</td>
+                                    <td><strong>WO20260216003</strong></td>
+                                    <td>ABC Corp (Contract)</td>
+                                    <td>Full Wash - Fleet x5</td>
+                                    <td><h5 class="mb-0">R 750.00</h5></td>
+                                    <td><span class="badge bg-danger">2 days</span></td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>
+                                        <a href="/Payment/Process/3" class="btn btn-sm btn-success">
+                                            <i class="bi bi-credit-card"></i> Process
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr class="table-warning">
+                                    <td>Feb 17, 2026</td>
+                                    <td><strong>WO20260217015</strong></td>
+                                    <td>John Doe</td>
+                                    <td>Interior + Exterior</td>
+                                    <td><h5 class="mb-0">R 200.00</h5></td>
+                                    <td><span class="badge bg-warning">1 day</span></td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>
+                                        <a href="/Payment/Process/15" class="btn btn-sm btn-success">
+                                            <i class="bi bi-credit-card"></i> Process
+                                        </a>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Feb 18, 2026</td>
+                                    <td><strong>WO20260218008</strong></td>
+                                    <td>Walk-in</td>
+                                    <td>Quick Wash</td>
+                                    <td><h5 class="mb-0">R 100.00</h5></td>
+                                    <td><span class="badge bg-info">Today</span></td>
+                                    <td><span class="badge bg-info">In Progress</span></td>
+                                    <td>
+                                        <span class="text-muted">In progress</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Feb 18, 2026</td>
+                                    <td><strong>WO20260218012</strong></td>
+                                    <td>XYZ Logistics</td>
+                                    <td>Full Detail x2</td>
+                                    <td><h5 class="mb-0">R 600.00</h5></td>
+                                    <td><span class="badge bg-info">Today</span></td>
+                                    <td><span class="badge bg-success">Completed</span></td>
+                                    <td>
+                                        <a href="/Payment/Process/12" class="btn btn-sm btn-success">
+                                            <i class="bi bi-credit-card"></i> Process
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-danger">
+                                    <th colspan="4">TOTAL UNPAID</th>
+                                    <th><h4>R 1,650.00</h4></th>
+                                    <th colspan="3"></th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="mt-4">
+                <button class="btn btn-success" onclick="window.print()">
+                    <i class="bi bi-printer"></i> Print Report
+                </button>
+                <button class="btn btn-primary">
+                    <i class="bi bi-download"></i> Export to Excel
+                </button>
+                <a href="/Order/Create" class="btn btn-secondary">Back to Orders</a>
+            </div>
+        </div>
+    </div>
+</div>

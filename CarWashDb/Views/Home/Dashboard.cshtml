@@ -1,0 +1,370 @@
+@model CarWashManagement.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid mt-3">
+    
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-check-circle"></i> @TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (TempData["PaymentSuccess"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <i class="bi bi-cash-coin"></i> <strong>PAYMENT SUCCESSFUL!</strong> @TempData["PaymentSuccess"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <!-- CUSTOMER SEARCH AT TOP -->
+    <div class="card border-primary mb-3">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-search"></i> Quick Customer Search</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-5">
+                    <label class="form-label">Search by Phone Number</label>
+                    <div class="input-group">
+                        <input type="text" id="searchPhone" class="form-control form-control-lg" placeholder="0821234567" />
+                        <button type="button" class="btn btn-primary" onclick="searchByPhone()">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Search by License Plate</label>
+                    <div class="input-group">
+                        <input type="text" id="searchPlate" class="form-control form-control-lg" placeholder="ABC123GP" style="text-transform: uppercase;" />
+                        <button type="button" class="btn btn-primary" onclick="searchByPlate()">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">&nbsp;</label>
+                    <a href="/Order/Create" class="btn btn-success btn-lg w-100">
+                        <i class="bi bi-plus-circle"></i> New Order
+                    </a>
+                </div>
+            </div>
+
+            <!-- Search Results -->
+            <div id="searchResults" style="display:none;" class="mt-3">
+                <div class="alert alert-success">
+                    <h6><i class="bi bi-person-check"></i> Customer Found!</h6>
+                    <div id="customerDetails"></div>
+                    <button class="btn btn-success mt-2" onclick="createOrderForCustomer()">
+                        <i class="bi bi-plus"></i> Create Order for This Customer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <i class="bi bi-hourglass-split text-warning" style="font-size: 2rem;"></i>
+                    <h3 class="mt-2">@ViewBag.WaitingCount</h3>
+                    <p class="mb-0">Waiting</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <i class="bi bi-droplet text-info" style="font-size: 2rem;"></i>
+                    <h3 class="mt-2">@ViewBag.InProgressCount</h3>
+                    <p class="mb-0">In Progress</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <i class="bi bi-check-circle text-success" style="font-size: 2rem;"></i>
+                    <h3 class="mt-2">@ViewBag.CompletedCount</h3>
+                    <p class="mb-0">Completed Today</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <i class="bi bi-cash text-primary" style="font-size: 2rem;"></i>
+                    <h3 class="mt-2">R @String.Format("{0:N2}", ViewBag.TodayRevenue)</h3>
+                    <p class="mb-0">Today's Revenue</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Queue - REAL DATA -->
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-list-ol"></i> Current Queue</h5>
+                <span class="badge bg-light text-dark">Auto-refresh every 30s</span>
+            </div>
+        </div>
+        <div class="card-body">
+            @if (Model?.QueueOrders != null && Model.QueueOrders.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Queue #</th>
+                                <th>Order #</th>
+                                <th>License Plate</th>
+                                <th>Customer</th>
+                                <th>Phone</th>
+                                <th>Service</th>
+                                <th>Status</th>
+                                <th>Worker</th>
+                                <th>Time</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="queueTable">
+                            @{
+                                int queuePosition = 1;
+                            }
+                            @foreach (var order in Model.QueueOrders.OrderBy(o => o.OrderDate))
+                            {
+                                var waitTime = (DateTime.Now - order.OrderDate).TotalMinutes;
+                                <tr class="@(order.OrderStatus == "InProgress" ? "table-info" : "")">
+                                    <td><strong>@queuePosition</strong></td>
+                                    <td><strong>@order.OrderNumber</strong></td>
+                                    <td>
+                                        <strong class="text-primary">@(order.Vehicle?.NumberPlate ?? "N/A")</strong>
+                                    </td>
+                                    <td>@(order.Customer?.FullName ?? "Walk-in")</td>
+                                    <td>@(order.Customer?.PhoneNumber ?? "-")</td>
+                                    <td>@order.Service?.ServiceName</td>
+                                    <td>
+                                        @if (order.OrderStatus == "Waiting")
+                                        {
+                                            <span class="badge bg-warning text-dark">Waiting</span>
+                                        }
+                                        else if (order.OrderStatus == "InProgress")
+                                        {
+                                            <span class="badge bg-info">Washing</span>
+                                        }
+                                    </td>
+                                    <td>@(order.AssignedWasher?.FullName ?? "-")</td>
+                                    <td>
+                                        <small>@((int)waitTime) min ago</small>
+                                    </td>
+                                    <td>
+                                        @if (order.OrderStatus == "Waiting")
+                                        {
+                                            <button class="btn btn-sm btn-info" onclick="startWash(@order.OrderID)">
+                                                <i class="bi bi-play"></i> Start
+                                            </button>
+                                        }
+                                        else if (order.OrderStatus == "InProgress")
+                                        {
+                                            <button class="btn btn-sm btn-success" onclick="completeWash(@order.OrderID)">
+                                                <i class="bi bi-check"></i> Complete
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                                queuePosition++;
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-inbox" style="font-size: 4rem;"></i>
+                    <p class="mt-3">No orders in queue</p>
+                    <a href="/Order/Create" class="btn btn-primary">
+                        <i class="bi bi-plus"></i> Create First Order
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row mt-3">
+        <div class="col-md-3">
+            <a href="/Order/Queue" class="btn btn-outline-primary w-100">
+                <i class="bi bi-list"></i> Full Queue
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="/Report/UnpaidTransactions" class="btn btn-outline-danger w-100">
+                <i class="bi bi-exclamation-triangle"></i> Unpaid Orders
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="/Customer/Index" class="btn btn-outline-warning w-100">
+                <i class="bi bi-people"></i> Customers
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="/Report/EndOfDay" class="btn btn-outline-success w-100">
+                <i class="bi bi-printer"></i> End of Day Report
+            </a>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        let foundCustomer = null;
+
+        function searchByPhone() {
+            const phone = $('#searchPhone').val().trim();
+            if (phone.length < 10) {
+                alert('Please enter a valid phone number (min 10 digits)');
+                return;
+            }
+
+            $.get('/Order/SearchCustomer', { phoneNumber: phone }, function(data) {
+                if (data.found) {
+                    foundCustomer = data;
+                    displayCustomer(data);
+                } else {
+                    alert('Customer not found. Redirecting to create new order...');
+                    window.location.href = '/Order/Create?phone=' + phone;
+                }
+            }).fail(function() {
+                alert('Error searching. Please try again.');
+            });
+        }
+
+        function searchByPlate() {
+            const plate = $('#searchPlate').val().trim().toUpperCase();
+            if (plate.length < 3) {
+                alert('Please enter a valid license plate (min 3 characters)');
+                return;
+            }
+
+            $.get('/Order/SearchByPlate', { plate: plate }, function(data) {
+                if (data.found) {
+                    foundCustomer = {
+                        customerId: data.customerId,
+                        firstName: data.customerName?.split(' ')[0] || '',
+                        lastName: data.customerName?.split(' ').slice(1).join(' ') || '',
+                        phoneNumber: data.customerPhone,
+                        loyaltyPoints: data.loyaltyPoints,
+                        totalVisits: data.totalVisits,
+                        numberPlate: data.numberPlate
+                    };
+                    displayCustomer(foundCustomer);
+                } else {
+                    alert('Vehicle not found. Redirecting to create new order...');
+                    window.location.href = '/Order/Create?plate=' + plate;
+                }
+            }).fail(function() {
+                alert('Error searching. Please try again.');
+            });
+        }
+
+        function displayCustomer(customer) {
+            let html = `
+                <p class="mb-1"><strong>Name:</strong> ${customer.firstName} ${customer.lastName}</p>
+                <p class="mb-1"><strong>Phone:</strong> ${customer.phoneNumber || 'N/A'}</p>
+                <p class="mb-1"><strong>License Plate:</strong> ${customer.numberPlate || 'N/A'}</p>
+                <p class="mb-1"><strong>Loyalty Points:</strong> ${customer.loyaltyPoints || 0}</p>
+                <p class="mb-0"><strong>Total Visits:</strong> ${customer.totalVisits || 0}</p>
+            `;
+            $('#customerDetails').html(html);
+            $('#searchResults').slideDown();
+        }
+
+        function createOrderForCustomer() {
+            if (foundCustomer) {
+                const params = new URLSearchParams({
+                    customerId: foundCustomer.customerId,
+                    phone: foundCustomer.phoneNumber || '',
+                    plate: foundCustomer.numberPlate || ''
+                });
+                window.location.href = '/Order/Create?' + params.toString();
+            }
+        }
+
+        function startWash(orderId) {
+            if (confirm('Start washing this vehicle?')) {
+                $.post('/Order/UpdateStatus', {
+                    id: orderId,
+                    status: 'InProgress',
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                }, function() {
+                    location.reload();
+                });
+            }
+        }
+
+        function completeWash(orderId) {
+            if (confirm('Mark wash as completed?')) {
+                $.post('/Order/UpdateStatus', {
+                    id: orderId,
+                    status: 'Completed',
+                    __RequestVerificationToken: $('input[name="__RequestVerificationToken"]').val()
+                }, function() {
+                    location.reload();
+                });
+            }
+        }
+
+        // Auto-dismiss success alerts after 5 seconds
+        setTimeout(function() {
+            $('.alert').fadeOut();
+        }, 5000);
+
+        // AUTO-REFRESH - Commented out for testing, uncomment later
+        // setInterval(function() { location.reload(); }, 30000);
+    </script>
+
+    <!-- AUTO-PRINT RECEIPT SCRIPTS -->
+    <script>
+        // PAYMENT RECEIPT - Auto-open after payment
+        @if (TempData["PrintReceiptOrderID"] != null)
+        {
+            <text>
+                console.log('Payment receipt triggered');
+                var paymentOrderID = @TempData["PrintReceiptOrderID"];
+                var receiptWindow = window.open('/Order/Receipt/' + paymentOrderID, 'Receipt', 'width=400,height=700,scrollbars=yes');
+                if (receiptWindow) {
+                    receiptWindow.focus();
+                } else {
+                    alert('Please allow pop-ups to print receipts');
+                }
+            </text>
+        }
+
+        // NEW ORDER RECEIPT - Confirm before printing
+        @if (TempData["OrderID"] != null)
+        {
+            <text>
+                console.log('New order receipt triggered');
+                var newOrderID = @TempData["OrderID"];
+                if (confirm('Order #' + newOrderID + ' created successfully! Print receipt now?')) {
+                    var receiptWindow = window.open('/Order/Receipt/' + newOrderID, 'Receipt', 'width=400,height=700,scrollbars=yes');
+                    if (receiptWindow) {
+                        receiptWindow.focus();
+                    } else {
+                        alert('Please allow pop-ups to print receipts');
+                    }
+                }
+            </text>
+        }
+    </script>
+}
+

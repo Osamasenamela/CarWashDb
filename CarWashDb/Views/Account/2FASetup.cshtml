@@ -1,0 +1,276 @@
+@{
+    ViewData["Title"] = "Two-Factor Authentication Setup";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-shield-lock"></i> Two-Factor Authentication (2FA)</h4>
+                </div>
+                <div class="card-body">
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success">
+                            <i class="bi bi-check-circle"></i> @TempData["Success"]
+                        </div>
+                    }
+
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger">
+                            <i class="bi bi-x-circle"></i> @TempData["Error"]
+                        </div>
+                    }
+
+                    <!-- Step 1: Enable 2FA -->
+                    <div class="card mb-3" id="step1">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">Step 1: Enable Two-Factor Authentication</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info">
+                                <h6><i class="bi bi-info-circle"></i> Why Enable 2FA?</h6>
+                                <ul class="mb-0">
+                                    <li>Adds an extra layer of security to your account</li>
+                                    <li>Protects against unauthorized access</li>
+                                    <li>Required for payment processing and sensitive operations</li>
+                                    <li>Complies with PCI-DSS security standards</li>
+                                </ul>
+                            </div>
+                            <button type="button" class="btn btn-primary" id="btnEnable2FA">
+                                <i class="bi bi-shield-plus"></i> Enable 2FA
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Scan QR Code -->
+                    <div class="card mb-3" id="step2" style="display:none;">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">Step 2: Scan QR Code with Authenticator App</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Scan this QR code:</h6>
+                                    <div class="text-center mb-3">
+                                        <!-- QR Code placeholder -->
+                                        <div id="qrcode" style="display: inline-block; padding: 20px; background: white; border: 2px solid #ddd;">
+                                            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect width='200' height='200' fill='%23f8f9fa'/%3E%3Ctext x='50%25' y='50%25' font-size='14' text-anchor='middle' dy='.3em'%3EQR Code Here%3C/text%3E%3C/svg%3E" alt="QR Code" />
+                                        </div>
+                                    </div>
+                                    <p class="text-muted small">
+                                        Use Google Authenticator, Microsoft Authenticator, or any TOTP-compatible app
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Or enter this code manually:</h6>
+                                    <div class="alert alert-secondary">
+                                        <code id="manualCode" style="font-size: 1.2rem; user-select: all;">ABCD EFGH IJKL MNOP</code>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" onclick="copyCode()">
+                                            <i class="bi bi-clipboard"></i> Copy
+                                        </button>
+                                    </div>
+                                    <h6 class="mt-4">Recommended Apps:</h6>
+                                    <ul>
+                                        <li><strong>Google Authenticator</strong> (iOS/Android)</li>
+                                        <li><strong>Microsoft Authenticator</strong> (iOS/Android)</li>
+                                        <li><strong>Authy</strong> (iOS/Android/Desktop)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-primary" id="btnNext">
+                                <i class="bi bi-arrow-right"></i> Next Step
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Verify Code -->
+                    <div class="card mb-3" id="step3" style="display:none;">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">Step 3: Verify Setup</h5>
+                        </div>
+                        <div class="card-body">
+                            <form asp-action="Enable2FA" method="post">
+                                @Html.AntiForgeryToken()
+                                <p>Enter the 6-digit code from your authenticator app:</p>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text"><i class="bi bi-key"></i></span>
+                                            <input type="text" 
+                                                   name="VerificationCode" 
+                                                   class="form-control form-control-lg text-center" 
+                                                   id="verificationCode"
+                                                   placeholder="000000" 
+                                                   maxlength="6" 
+                                                   pattern="[0-9]{6}"
+                                                   required 
+                                                   autofocus />
+                                        </div>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="bi bi-check-circle"></i> Complete Setup
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Backup Codes -->
+                    <div class="card border-warning" id="backupCodes" style="display:none;">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0"><i class="bi bi-exclamation-triangle"></i> IMPORTANT: Backup Codes</h5>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Save these backup codes in a safe place!</strong> You can use them to access your account if you lose your phone.</p>
+                            <div class="alert alert-light">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <code>1234-5678-9012</code><br>
+                                        <code>2345-6789-0123</code><br>
+                                        <code>3456-7890-1234</code><br>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <code>4567-8901-2345</code><br>
+                                        <code>5678-9012-3456</code><br>
+                                        <code>6789-0123-4567</code><br>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-warning" onclick="window.print()">
+                                <i class="bi bi-printer"></i> Print Backup Codes
+                            </button>
+                            <button type="button" class="btn btn-outline-warning" onclick="downloadCodes()">
+                                <i class="bi bi-download"></i> Download as Text
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Already Enabled -->
+                    <div class="card border-success" id="alreadyEnabled" style="display:none;">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="bi bi-shield-check"></i> 2FA is Enabled</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-3">Two-factor authentication is currently active on your account.</p>
+                            <form asp-action="Disable2FA" method="post" onsubmit="return confirm('Are you sure you want to disable 2FA? This will make your account less secure.');">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="bi bi-shield-x"></i> Disable 2FA
+                                </button>
+                            </form>
+                            <button type="button" class="btn btn-outline-primary mt-2" onclick="showBackupCodes()">
+                                <i class="bi bi-file-text"></i> View Backup Codes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Security Status Sidebar -->
+        <div class="col-md-4">
+            <div class="card border-info">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="bi bi-shield"></i> Security Status</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle text-success"></i> Password Protected
+                        </li>
+                        <li class="mb-2" id="status2FA">
+                            <i class="bi bi-x-circle text-danger"></i> Two-Factor Authentication
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle text-success"></i> Encrypted Connection (SSL)
+                        </li>
+                        <li class="mb-2">
+                            <i class="bi bi-check-circle text-success"></i> Secure Payment Processing
+                        </li>
+                    </ul>
+                    <hr>
+                    <h6>Security Score</h6>
+                    <div class="progress mb-2">
+                        <div class="progress-bar bg-warning" id="securityScore" role="progressbar" style="width: 60%">60%</div>
+                    </div>
+                    <small class="text-muted">Enable 2FA to reach 100%</small>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-body">
+                    <h6><i class="bi bi-info-circle"></i> Security Tips</h6>
+                    <ul class="small">
+                        <li>Never share your 2FA codes</li>
+                        <li>Keep backup codes in a safe place</li>
+                        <li>Use a strong, unique password</li>
+                        <li>Log out when using shared devices</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            // Check if 2FA is already enabled (in production, check via server)
+            const is2FAEnabled = false; // Set this from server
+
+            if (is2FAEnabled) {
+                $('#alreadyEnabled').show();
+                $('#step1').hide();
+                updateSecurityStatus(true);
+            }
+
+            $('#btnEnable2FA').click(function() {
+                $('#step1').hide();
+                $('#step2').show();
+                // In production, make AJAX call to generate QR code
+            });
+
+            $('#btnNext').click(function() {
+                $('#step2').hide();
+                $('#step3').show();
+            });
+
+            // Auto-tab for verification code
+            $('#verificationCode').on('input', function() {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+
+            function updateSecurityStatus(enabled) {
+                if (enabled) {
+                    $('#status2FA').html('<i class="bi bi-check-circle text-success"></i> Two-Factor Authentication');
+                    $('#securityScore').css('width', '100%').removeClass('bg-warning').addClass('bg-success').text('100%');
+                }
+            }
+        });
+
+        function copyCode() {
+            const code = document.getElementById('manualCode').textContent;
+            navigator.clipboard.writeText(code.replace(/\s/g, ''));
+            alert('Code copied to clipboard!');
+        }
+
+        function downloadCodes() {
+            const codes = "BACKUP CODES - KEEP SAFE\n\n1234-5678-9012\n2345-6789-0123\n3456-7890-1234\n4567-8901-2345\n5678-9012-3456\n6789-0123-4567";
+            const blob = new Blob([codes], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '2FA_Backup_Codes.txt';
+            a.click();
+        }
+
+        function showBackupCodes() {
+            $('#backupCodes').slideToggle();
+        }
+    </script>
+}

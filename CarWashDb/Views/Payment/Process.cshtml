@@ -1,0 +1,334 @@
+@model CarWashManagement.ViewModels.ProcessPaymentViewModel
+@{
+    ViewData["Title"] = "Process Payment";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 mx-auto">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="bi bi-credit-card"></i> Process Payment</h4>
+                </div>
+                <div class="card-body">
+
+                    @if (TempData["Warning"] != null)
+                    {
+                        <div class="alert alert-warning">@TempData["Warning"]</div>
+                    }
+
+                    <!-- Order Summary -->
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h5>Order Summary</h5>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Order #:</strong> @Model.OrderNumber</p>
+                                    <p><strong>Customer:</strong> @Model.CustomerName</p>
+                                    <p><strong>Service:</strong> @Model.ServiceName</p>
+                                    <p><strong>Vehicle:</strong> @Model.VehicleDescription</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <h3 class="text-success">Amount Due: R @Model.AmountDue.ToString("N2")</h3>
+                                    <div id="loyaltyInfo" class="alert alert-info mt-2" style="display:none;">
+                                        <strong><i class="bi bi-gift"></i> Loyalty Eligible!</strong>
+                                        <p class="mb-0" id="loyaltyMessage"></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form asp-action="Process" method="post" id="paymentForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="OrderID" />
+                        <input type="hidden" asp-for="OrderNumber" />
+                        <input type="hidden" asp-for="CustomerName" />
+                        <input type="hidden" asp-for="ServiceName" />
+                        <input type="hidden" asp-for="VehicleDescription" />
+                        <input type="hidden" asp-for="AmountDue" id="amountDue" />
+                        <input type="hidden" asp-for="ShiftID" />
+
+                        <!-- Payment Method Selection -->
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h6 class="mb-0"><i class="bi bi-wallet2"></i> Payment Method</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input payment-method" type="radio" name="PaymentMethod" id="methodCash" value="Cash" checked>
+                                            <label class="form-check-label" for="methodCash">
+                                                <i class="bi bi-cash text-success"></i> <strong>Cash</strong>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input payment-method" type="radio" name="PaymentMethod" id="methodCard" value="Card">
+                                            <label class="form-check-label" for="methodCard">
+                                                <i class="bi bi-credit-card text-primary"></i> <strong>Card</strong>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input payment-method" type="radio" name="PaymentMethod" id="methodEFT" value="EFT">
+                                            <label class="form-check-label" for="methodEFT">
+                                                <i class="bi bi-bank text-info"></i> <strong>EFT / Bank Transfer</strong>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input payment-method" type="radio" name="PaymentMethod" id="methodQR" value="QRCode">
+                                            <label class="form-check-label" for="methodQR">
+                                                <i class="bi bi-qr-code text-warning"></i> <strong>QR Code / SnapScan</strong>
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="splitPayment">
+                                            <label class="form-check-label" for="splitPayment">
+                                                <i class="bi bi-split"></i> <strong>Split Payment</strong> (Multiple payment methods)
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cash Payment Details -->
+                        <div class="card mb-3" id="cashDetails" style="display:none;">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0"><i class="bi bi-cash"></i> Cash Payment</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Cash Received *</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">R</span>
+                                            <input type="number" 
+                                                   asp-for="CashReceived" 
+                                                   class="form-control" 
+                                                   id="cashReceived"
+                                                   step="0.01" 
+                                                   min="0" />
+                                        </div>
+                                        <!-- Quick cash buttons -->
+                                        <div class="btn-group mt-2" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-success quick-cash" data-amount="50">R50</button>
+                                            <button type="button" class="btn btn-sm btn-outline-success quick-cash" data-amount="100">R100</button>
+                                            <button type="button" class="btn btn-sm btn-outline-success quick-cash" data-amount="200">R200</button>
+                                            <button type="button" class="btn btn-sm btn-outline-success quick-cash" data-amount="500">R500</button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Change to Give</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">R</span>
+                                            <input type="text" 
+                                                   class="form-control" 
+                                                   id="changeDisplay" 
+                                                   value="0.00" 
+                                                   readonly />
+                                        </div>
+                                        <input type="hidden" asp-for="ChangeGiven" id="changeGiven" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Split Payment Details -->
+                        <div class="card mb-3" id="splitDetails" style="display:none;">
+                            <div class="card-header bg-warning">
+                                <h6 class="mb-0"><i class="bi bi-split"></i> Split Payment</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Cash Amount</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">R</span>
+                                            <input type="number" class="form-control split-amount" id="splitCash" step="0.01" min="0" value="0" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label">Card Amount</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text">R</span>
+                                            <input type="number" class="form-control split-amount" id="splitCard" step="0.01" min="0" value="0" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert alert-info">
+                                    <strong>Total Split: R <span id="splitTotal">0.00</span></strong> of R @Model.AmountDue.ToString("N2")
+                                    <br><small>Remaining: R <span id="splitRemaining">@Model.AmountDue.ToString("N2")</span></small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card/EFT Reference -->
+                        <div class="card mb-3" id="referenceDetails" style="display:none;">
+                            <div class="card-body">
+                                <label class="form-label">Transaction Reference (Optional)</label>
+                                <input type="text" 
+                                       asp-for="TransactionReference" 
+                                       class="form-control" 
+                                       placeholder="e.g., Card approval code, EFT reference" />
+                            </div>
+                        </div>
+
+                        <!-- Loyalty Reward Application -->
+                        <div class="card mb-3 border-warning" id="loyaltyReward" style="display:none;">
+                            <div class="card-header bg-warning">
+                                <h6 class="mb-0"><i class="bi bi-gift"></i> Apply Loyalty Reward</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="applyLoyalty">
+                                    <label class="form-check-label" for="applyLoyalty">
+                                        <strong>Use Free Wash Reward</strong> (Customer has earned a free wash!)
+                                    </label>
+                                </div>
+                                <p class="text-muted mt-2 mb-0">
+                                    <small>Applying this reward will mark the order as paid with loyalty points.</small>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-success btn-lg" id="btnProcess">
+                                <i class="bi bi-check-circle"></i> Process Payment
+                            </button>
+                            <a href="/Order/Queue" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            const amountDue = parseFloat($('#amountDue').val());
+            let currentMethod = 'Cash';
+            let isSplit = false;
+
+            // Check loyalty eligibility (simulate - in production, check via AJAX)
+            checkLoyalty();
+
+            function checkLoyalty() {
+                // In production, make AJAX call to check customer visits
+                // For now, show if customer name is not "Walk-in"
+                const customerName = '@Model.CustomerName';
+                if (customerName !== 'Walk-in' && customerName !== '') {
+                    $('#loyaltyInfo').show();
+                    $('#loyaltyMessage').text('Customer has 4 visits. Next wash is FREE! 🎉');
+                    $('#loyaltyReward').show();
+                }
+            }
+
+            // Payment method change
+            $('.payment-method').change(function() {
+                currentMethod = $(this).val();
+                updatePaymentUI();
+            });
+
+            // Split payment toggle
+            $('#splitPayment').change(function() {
+                isSplit = $(this).is(':checked');
+                updatePaymentUI();
+            });
+
+            function updatePaymentUI() {
+                // Hide all details
+                $('#cashDetails, #referenceDetails, #splitDetails').hide();
+
+                if (isSplit) {
+                    $('#splitDetails').show();
+                    $('.payment-method').prop('disabled', true);
+                } else {
+                    $('.payment-method').prop('disabled', false);
+                    
+                    if (currentMethod === 'Cash') {
+                        $('#cashDetails').show();
+                    } else if (currentMethod === 'Card' || currentMethod === 'EFT' || currentMethod === 'QRCode') {
+                        $('#referenceDetails').show();
+                    }
+                }
+            }
+
+            // Calculate change for cash payments
+            $('#cashReceived').on('input', function() {
+                const received = parseFloat($(this).val()) || 0;
+                const change = Math.max(0, received - amountDue);
+                $('#changeDisplay').val(change.toFixed(2));
+                $('#changeGiven').val(change.toFixed(2));
+            });
+
+            // Quick cash buttons
+            $('.quick-cash').click(function() {
+                const amount = parseFloat($(this).data('amount'));
+                $('#cashReceived').val(amount.toFixed(2)).trigger('input');
+            });
+
+            // Split payment calculation
+            $('.split-amount').on('input', function() {
+                const cash = parseFloat($('#splitCash').val()) || 0;
+                const card = parseFloat($('#splitCard').val()) || 0;
+                const total = cash + card;
+                const remaining = Math.max(0, amountDue - total);
+                
+                $('#splitTotal').text(total.toFixed(2));
+                $('#splitRemaining').text(remaining.toFixed(2));
+            });
+
+            // Apply loyalty reward
+            $('#applyLoyalty').change(function() {
+                if ($(this).is(':checked')) {
+                    if (confirm('Apply free wash reward? This will mark the order as paid with loyalty points.')) {
+                        // Set payment method to "Loyalty"
+                        $('.payment-method').prop('checked', false);
+                        $('#cashDetails, #referenceDetails, #splitDetails').hide();
+                    } else {
+                        $(this).prop('checked', false);
+                    }
+                }
+            });
+
+            // Form validation
+            $('#paymentForm').submit(function(e) {
+                if ($('#applyLoyalty').is(':checked')) {
+                    // Loyalty payment - allow through
+                    return true;
+                }
+
+                if (isSplit) {
+                    const total = (parseFloat($('#splitCash').val()) || 0) + (parseFloat($('#splitCard').val()) || 0);
+                    if (Math.abs(total - amountDue) > 0.01) {
+                        e.preventDefault();
+                        alert('Split payment must equal the total amount due (R' + amountDue.toFixed(2) + ')');
+                        return false;
+                    }
+                } else if (currentMethod === 'Cash') {
+                    const received = parseFloat($('#cashReceived').val()) || 0;
+                    if (received < amountDue) {
+                        e.preventDefault();
+                        alert('Cash received must be at least R' + amountDue.toFixed(2));
+                        return false;
+                    }
+                }
+            });
+
+            // Initialize UI
+            updatePaymentUI();
+        });
+    </script>
+}

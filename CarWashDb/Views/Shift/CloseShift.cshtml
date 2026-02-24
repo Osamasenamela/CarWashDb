@@ -1,0 +1,221 @@
+@using CarWashManagement.ViewModels
+@model CloseShiftViewModel
+@{
+    ViewData["Title"] = "Close Shift";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0"><i class="bi bi-clock-history"></i> Close Shift</h4>
+            </div>
+            <div class="card-body">
+                
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger">@TempData["Error"]</div>
+                }
+
+                <!-- Shift Summary -->
+                <div class="card bg-light mb-4">
+                    <div class="card-body">
+                        <h5>Shift Summary</h5>
+                        <p><strong>Shift Number:</strong> @Model.ShiftNumber</p>
+                        <p><strong>Opening Float:</strong> R @Model.OpeningFloat.ToString("N2")</p>
+                        <div class="alert alert-info mt-2">
+                            <strong>Expected Cash in Drawer:</strong> R @Model.ExpectedCash.ToString("N2")
+                            <br><small>Opening Float + Cash Payments</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cash Count Form -->
+                <form asp-action="CloseShift" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="ShiftID" />
+
+                    <h5 class="mb-3">Count Cash in Drawer</h5>
+                    <p class="text-muted">Count all notes and coins currently in the cash drawer.</p>
+
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Denomination</th>
+                                <th width="120">Count</th>
+                                <th class="text-end">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>R200 Notes</td>
+                                <td><input type="number" asp-for="R200_Count" class="form-control form-control-sm denomination" min="0" value="0" data-value="200" /></td>
+                                <td class="text-end subtotal" id="r200-total">R 0.00</td>
+                            </tr>
+                            <tr>
+                                <td>R100 Notes</td>
+                                <td><input type="number" asp-for="R100_Count" class="form-control form-control-sm denomination" min="0" value="0" data-value="100" /></td>
+                                <td class="text-end subtotal" id="r100-total">R 0.00</td>
+                            </tr>
+                            <tr>
+                                <td>R50 Notes</td>
+                                <td><input type="number" asp-for="R50_Count" class="form-control form-control-sm denomination" min="0" value="0" data-value="50" /></td>
+                                <td class="text-end subtotal" id="r50-total">R 0.00</td>
+                            </tr>
+                            <tr>
+                                <td>R20 Notes</td>
+                                <td><input type="number" asp-for="R20_Count" class="form-control form-control-sm denomination" min="0" value="0" data-value="20" /></td>
+                                <td class="text-end subtotal" id="r20-total">R 0.00</td>
+                            </tr>
+                            <tr>
+                                <td>R10 Notes</td>
+                                <td><input type="number" asp-for="R10_Count" class="form-control form-control-sm denomination" min="0" value="0" data-value="10" /></td>
+                                <td class="text-end subtotal" id="r10-total">R 0.00</td>
+                            </tr>
+                            <tr>
+                                <td>R5 Coins (Total Value)</td>
+                                <td><input type="number" step="0.01" asp-for="R5_Coins" class="form-control form-control-sm coin" min="0" value="0" /></td>
+                                <td class="text-end">Enter value</td>
+                            </tr>
+                            <tr>
+                                <td>R2 Coins (Total Value)</td>
+                                <td><input type="number" step="0.01" asp-for="R2_Coins" class="form-control form-control-sm coin" min="0" value="0" /></td>
+                                <td class="text-end">Enter value</td>
+                            </tr>
+                            <tr>
+                                <td>R1 Coins (Total Value)</td>
+                                <td><input type="number" step="0.01" asp-for="R1_Coins" class="form-control form-control-sm coin" min="0" value="0" /></td>
+                                <td class="text-end">Enter value</td>
+                            </tr>
+                            <tr>
+                                <td>Cents (Total Value)</td>
+                                <td><input type="number" step="0.01" asp-for="Cents_Total" class="form-control form-control-sm coin" min="0" value="0" /></td>
+                                <td class="text-end">Enter value</td>
+                            </tr>
+                            <tr class="table-success">
+                                <th>TOTAL CASH COUNTED</th>
+                                <th colspan="2" class="text-end">
+                                    <h4 class="mb-0">R <span id="totalCash">0.00</span></h4>
+                                </th>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <input type="hidden" asp-for="ActualCash" id="actualCashField" value="0" />
+
+                    <!-- Variance Display -->
+                    <div class="card mb-3" id="varianceCard" style="display: none;">
+                        <div class="card-body">
+                            <h6>Cash Reconciliation</h6>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <p><strong>Expected:</strong><br>R <span id="expectedDisplay">@Model.ExpectedCash.ToString("N2")</span></p>
+                                </div>
+                                <div class="col-md-4">
+                                    <p><strong>Actual:</strong><br>R <span id="actualDisplay">0.00</span></p>
+                                </div>
+                                <div class="col-md-4">
+                                    <p><strong>Variance:</strong><br><span id="varianceDisplay" class="fw-bold">R 0.00</span></p>
+                                </div>
+                            </div>
+                            <div id="varianceAlert"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-danger btn-lg" id="closeShiftBtn">
+                            <i class="bi bi-lock"></i> Close Shift & Lock Till
+                        </button>
+                        <a href="/Shift/MyShift" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            const expectedCash = @Model.ExpectedCash;
+
+            function calculateTotal() {
+                let total = 0;
+                
+                // Calculate notes
+                $('.denomination').each(function() {
+                    const count = parseFloat($(this).val()) || 0;
+                    const value = parseFloat($(this).data('value'));
+                    const subtotal = count * value;
+                    total += subtotal;
+                    
+                    // Update subtotal display
+                    const inputId = $(this).attr('id');
+                    if (inputId) {
+                        const denomination = inputId.replace('R', 'r').replace('_Count', '');
+                        $('#' + denomination + '-total').text('R ' + subtotal.toFixed(2));
+                    }
+                });
+                
+                // Add coins
+                $('.coin').each(function() {
+                    const value = parseFloat($(this).val()) || 0;
+                    total += value;
+                });
+                
+                // Update displays
+                $('#totalCash').text(total.toFixed(2));
+                $('#actualCashField').val(total.toFixed(2));
+                $('#actualDisplay').text(total.toFixed(2));
+                
+                // Calculate and display variance
+                const variance = total - expectedCash;
+                $('#varianceDisplay').text('R ' + variance.toFixed(2));
+                
+                // Show variance card when counting starts
+                if (total > 0) {
+                    $('#varianceCard').show();
+                }
+                
+                // Color code variance
+                $('#varianceDisplay').removeClass('text-success text-warning text-danger');
+                $('#varianceAlert').empty();
+                
+                if (Math.abs(variance) === 0) {
+                    $('#varianceDisplay').addClass('text-success');
+                    $('#varianceAlert').html('<div class="alert alert-success mb-0"><i class="bi bi-check-circle"></i> Perfect! Cash balances exactly.</div>');
+                } else if (Math.abs(variance) <= 20) {
+                    $('#varianceDisplay').addClass('text-warning');
+                    $('#varianceAlert').html('<div class="alert alert-warning mb-0"><i class="bi bi-exclamation-triangle"></i> Minor variance of R' + Math.abs(variance).toFixed(2) + '</div>');
+                } else {
+                    $('#varianceDisplay').addClass('text-danger');
+                    $('#varianceAlert').html('<div class="alert alert-danger mb-0"><i class="bi bi-x-circle"></i> Large variance! Please recount cash. Difference: R' + Math.abs(variance).toFixed(2) + '</div>');
+                }
+            }
+            
+            // Recalculate on any input change
+            $('.denomination, .coin').on('input', calculateTotal);
+            
+            // Initial calculation
+            calculateTotal();
+            
+            // Form validation
+            $('form').on('submit', function(e) {
+                const total = parseFloat($('#actualCashField').val()) || 0;
+                if (total === 0) {
+                    e.preventDefault();
+                    alert('Please count the cash in the drawer before closing the shift.');
+                    return false;
+                }
+                
+                const variance = Math.abs(total - expectedCash);
+                if (variance > 50) {
+                    if (!confirm('Large variance detected (R' + variance.toFixed(2) + '). Are you sure you want to close the shift?')) {
+                        e.preventDefault();
+                        return false;
+                    }
+                }
+            });
+        });
+    </script>
+}

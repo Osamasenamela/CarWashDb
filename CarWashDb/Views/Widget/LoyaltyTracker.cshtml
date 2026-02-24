@@ -1,0 +1,81 @@
+@* Add this section to your Create Order or Dashboard views *@
+
+<!-- Loyalty Progress Widget -->
+<div class="card border-warning mb-3">
+    <div class="card-header bg-warning text-dark">
+        <h6 class="mb-0"><i class="bi bi-gift"></i> Loyalty Rewards Program</h6>
+    </div>
+    <div class="card-body">
+        <h5 class="text-center mb-3">Buy 4 Washes, Get 5th FREE! 🎉</h5>
+        
+        <!-- Example: Customer with 2 visits -->
+        <div class="loyalty-tracker">
+            <div class="d-flex justify-content-between mb-2">
+                <span><i class="bi bi-check-circle-fill text-success" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-check-circle-fill text-success" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-circle text-muted" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-circle text-muted" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-gift text-warning" style="font-size: 2.5rem;"></i></span>
+            </div>
+            <div class="progress mb-2" style="height: 10px;">
+                <div class="progress-bar bg-success" role="progressbar" style="width: 40%" aria-valuenow="2" aria-valuemin="0" aria-valuemax="5">
+                </div>
+            </div>
+            <p class="text-center mb-0">
+                <strong>2 of 4 washes completed!</strong><br>
+                <small class="text-muted">Just 2 more visits for a FREE wash!</small>
+            </p>
+        </div>
+
+        <!-- Example: Customer ready for free wash -->
+        <div class="loyalty-tracker mt-4" style="display:none;">
+            <div class="alert alert-success">
+                <h4><i class="bi bi-trophy-fill"></i> CONGRATULATIONS!</h4>
+                <p class="mb-0">You've earned a <strong>FREE WASH!</strong> Redeem on your next visit.</p>
+            </div>
+            <div class="d-flex justify-content-between mb-2">
+                <span><i class="bi bi-check-circle-fill text-success" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-check-circle-fill text-success" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-check-circle-fill text-success" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-check-circle-fill text-success" style="font-size: 2rem;"></i></span>
+                <span><i class="bi bi-gift-fill text-warning" style="font-size: 2.5rem; animation: pulse 1s infinite;"></i></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@keyframes pulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.2); }
+    }
+</style>
+
+@* JavaScript to update based on customer visits *@
+<script>
+    // Example: Update loyalty tracker based on customer data
+    function updateLoyaltyTracker(visits) {
+        const icons = document.querySelectorAll('.loyalty-tracker i');
+        const progressBar = document.querySelector('.loyalty-tracker .progress-bar');
+        const message = document.querySelector('.loyalty-tracker p');
+        
+        // Update checkmarks
+        for (let i = 0; i < Math.min(visits, 4); i++) {
+            icons[i].className = 'bi bi-check-circle-fill text-success';
+        }
+        
+        // Update progress bar
+        const percentage = (visits / 4) * 100;
+        progressBar.style.width = percentage + '%';
+        
+        // Update message
+        if (visits >= 4) {
+            message.innerHTML = '<strong>You\'ve earned a FREE WASH!</strong><br><small class="text-success">Redeem now!</small>';
+        } else {
+            const remaining = 4 - visits;
+            message.innerHTML = `<strong>${visits} of 4 washes completed!</strong><br><small class="text-muted">Just ${remaining} more for a FREE wash!</small>`;
+        }
+    }
+    
+    // Example usage: updateLoyaltyTracker(2); // Customer has 2 visits
+</script>

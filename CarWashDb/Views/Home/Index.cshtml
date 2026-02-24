@@ -1,0 +1,26 @@
+﻿@{
+    ViewData["Title"] = "Home";
+}
+
+<div class="container mt-5">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">
+            <h4><i class="bi bi-check-circle"></i> Success!</h4>
+            <p>@TempData["Success"]</p>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-body text-center">
+            <h2>🎉 Order Created Successfully!</h2>
+            <p class="lead mt-3">Your car wash order has been created.</p>
+            <div class="mt-4">
+                <a href="/Order/Create" class="btn btn-primary btn-lg">
+                    <i class="bi bi-plus-circle"></i> Create Another Order
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

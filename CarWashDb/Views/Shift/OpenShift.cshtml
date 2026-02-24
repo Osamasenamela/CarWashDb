@@ -1,0 +1,214 @@
+@using CarWashManagement.ViewModels
+@model OpenShiftViewModel
+@{
+    ViewData["Title"] = "Open Shift";
+}
+
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-clock-history"></i> Open New Shift</h4>
+            </div>
+            <div class="card-body">
+                <form asp-action="OpenShift" method="post" id="openShiftForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <!-- Shift Type -->
+                    <div class="mb-4">
+                        <label asp-for="ShiftType" class="form-label fw-bold">Shift Type</label>
+                        <select asp-for="ShiftType" class="form-control form-control-lg">
+                            <option value="Morning">Morning (6 AM - 12 PM)</option>
+                            <option value="Afternoon">Afternoon (12 PM - 6 PM)</option>
+                            <option value="Evening">Evening (6 PM - 12 AM)</option>
+                            <option value="Night">Night (12 AM - 6 AM)</option>
+                        </select>
+                        <span asp-validation-for="ShiftType" class="text-danger"></span>
+                    </div>
+
+                    <!-- Cash Denomination Section -->
+                    <div class="mb-4">
+                        <h5 class="text-primary mb-3">Count Opening Cash</h5>
+                        <p class="text-muted">Count each denomination carefully. The total will be your opening float.</p>
+
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th width="40%">Denomination</th>
+                                    <th width="30%">Count</th>
+                                    <th width="30%">Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- R200 Notes -->
+                                <tr>
+                                    <td><strong>R200 Notes</strong></td>
+                                    <td>
+                                        <input asp-for="R200_Count" class="form-control denomination" data-value="200" type="number" min="0" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub200">0.00</span></td>
+                                </tr>
+
+                                <!-- R100 Notes -->
+                                <tr>
+                                    <td><strong>R100 Notes</strong></td>
+                                    <td>
+                                        <input asp-for="R100_Count" class="form-control denomination" data-value="100" type="number" min="0" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub100">0.00</span></td>
+                                </tr>
+
+                                <!-- R50 Notes -->
+                                <tr>
+                                    <td><strong>R50 Notes</strong></td>
+                                    <td>
+                                        <input asp-for="R50_Count" class="form-control denomination" data-value="50" type="number" min="0" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub50">0.00</span></td>
+                                </tr>
+
+                                <!-- R20 Notes -->
+                                <tr>
+                                    <td><strong>R20 Notes</strong></td>
+                                    <td>
+                                        <input asp-for="R20_Count" class="form-control denomination" data-value="20" type="number" min="0" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub20">0.00</span></td>
+                                </tr>
+
+                                <!-- R10 Notes -->
+                                <tr>
+                                    <td><strong>R10 Notes</strong></td>
+                                    <td>
+                                        <input asp-for="R10_Count" class="form-control denomination" data-value="10" type="number" min="0" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub10">0.00</span></td>
+                                </tr>
+
+                                <!-- R5 Coins -->
+                                <tr>
+                                    <td><strong>R5 Coins (Total Value)</strong></td>
+                                    <td>
+                                        <input asp-for="R5_Coins" class="form-control coins" type="number" min="0" step="5" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub5">0.00</span></td>
+                                </tr>
+
+                                <!-- R2 Coins -->
+                                <tr>
+                                    <td><strong>R2 Coins (Total Value)</strong></td>
+                                    <td>
+                                        <input asp-for="R2_Coins" class="form-control coins" type="number" min="0" step="2" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub2">0.00</span></td>
+                                </tr>
+
+                                <!-- R1 Coins -->
+                                <tr>
+                                    <td><strong>R1 Coins (Total Value)</strong></td>
+                                    <td>
+                                        <input asp-for="R1_Coins" class="form-control coins" type="number" min="0" step="1" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="sub1">0.00</span></td>
+                                </tr>
+
+                                <!-- Cents -->
+                                <tr>
+                                    <td><strong>Cents (Total Value)</strong></td>
+                                    <td>
+                                        <input asp-for="Cents_Total" class="form-control coins" type="number" min="0" step="0.01" value="0" />
+                                    </td>
+                                    <td class="subtotal">R <span id="subCents">0.00</span></td>
+                                </tr>
+
+                                <!-- Total -->
+                                <tr class="table-primary">
+                                    <td colspan="2" class="text-end"><strong>TOTAL OPENING FLOAT:</strong></td>
+                                    <td><strong>R <span id="totalFloat">0.00</span></strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <input type="hidden" asp-for="OpeningFloat" id="OpeningFloat" />
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> Open Shift
+                        </button>
+                        <a href="/Home/Dashboard" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Calculate total when any denomination changes
+            $('.denomination, .coins').on('input', calculateTotal);
+            
+            function calculateTotal() {
+                let total = 0;
+                
+                // Calculate from note counts
+                $('.denomination').each(function() {
+                    let count = parseFloat($(this).val()) || 0;
+                    let value = parseFloat($(this).data('value'));
+                    let subtotal = count * value;
+                    
+                    // Update subtotal display
+                    let id = $(this).attr('id');
+                    if (id) {
+                        let subId = 'sub' + id.replace('_Count', '').replace('R', '');
+                        $('#' + subId).text(subtotal.toFixed(2));
+                    }
+                    
+                    total += subtotal;
+                });
+                
+                // Add coin values
+                $('#R5_Coins').each(function() {
+                    let val = parseFloat($(this).val()) || 0;
+                    $('#sub5').text(val.toFixed(2));
+                    total += val;
+                });
+                
+                $('#R2_Coins').each(function() {
+                    let val = parseFloat($(this).val()) || 0;
+                    $('#sub2').text(val.toFixed(2));
+                    total += val;
+                });
+                
+                $('#R1_Coins').each(function() {
+                    let val = parseFloat($(this).val()) || 0;
+                    $('#sub1').text(val.toFixed(2));
+                    total += val;
+                });
+                
+                $('#Cents_Total').each(function() {
+                    let val = parseFloat($(this).val()) || 0;
+                    $('#subCents').text(val.toFixed(2));
+                    total += val;
+                });
+                
+                // Update total displays
+                $('#totalFloat').text(total.toFixed(2));
+                $('#OpeningFloat').val(total.toFixed(2));
+            }
+            
+            // Prevent form submission if total is 0
+            $('#openShiftForm').on('submit', function(e) {
+                let total = parseFloat($('#OpeningFloat').val());
+                if (total <= 0) {
+                    e.preventDefault();
+                    alert('Please count your opening cash. Total cannot be zero.');
+                    return false;
+                }
+            });
+        });
+    </script>
+}

@@ -2,17 +2,11 @@
 
 	<PropertyGroup>
 		<TargetFramework>net8.0</TargetFramework>
-		<Nullable>enable</Nullable>
+		<Nullable>disable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<RootNamespace>CarWashManagement</RootNamespace>
 	</PropertyGroup>
 
-	<ItemGroup>
-	  <Compile Remove="Views\Reports\**" />
-	  <Content Remove="Views\Reports\**" />
-	  <EmbeddedResource Remove="Views\Reports\**" />
-	  <None Remove="Views\Reports\**" />
-	</ItemGroup>
 
 	<ItemGroup>
 		<!-- Entity Framework Core -->
@@ -37,8 +31,6 @@
 		<!-- For PDF generation (optional - uncomment when needed) -->
 		<!-- <PackageReference Include="iTextSharp.LGPLv2.Core" Version="3.4.8" /> -->
 
-		<!-- For Excel export (optional - uncomment when needed) -->
-		<!-- <PackageReference Include="EPPlus" Version="7.0.0" /> -->
 
 		<!-- For SMS notifications (optional - uncomment when needed) -->
 		<!-- <PackageReference Include="Twilio" Version="6.16.1" /> -->

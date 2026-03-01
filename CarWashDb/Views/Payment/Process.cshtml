@@ -88,7 +88,8 @@
                                             </label>
                                         </div>
                                     </div>
-                                    <div class="col-md-12">
+                                    <!-- Split Payment hidden for now as it is unsupported -->
+                                    <div class="col-md-12" style="display:none;">
                                         <div class="form-check">
                                             <input class="form-check-input" type="checkbox" id="splitPayment">
                                             <label class="form-check-label" for="splitPayment">
@@ -225,14 +226,7 @@
             checkLoyalty();
 
             function checkLoyalty() {
-                // In production, make AJAX call to check customer visits
-                // For now, show if customer name is not "Walk-in"
-                const customerName = '@Model.CustomerName';
-                if (customerName !== 'Walk-in' && customerName !== '') {
-                    $('#loyaltyInfo').show();
-                    $('#loyaltyMessage').text('Customer has 4 visits. Next wash is FREE! 🎉');
-                    $('#loyaltyReward').show();
-                }
+                // Loyalty program hidden for now as it is unsupported on backend
             }
 
             // Payment method change
@@ -303,28 +297,71 @@
                 }
             });
 
-            // Form validation
+            // Form validation + AJAX submit
             $('#paymentForm').submit(function(e) {
-                if ($('#applyLoyalty').is(':checked')) {
-                    // Loyalty payment - allow through
-                    return true;
-                }
+                e.preventDefault();
 
-                if (isSplit) {
+                if ($('#applyLoyalty').is(':checked')) {
+                    // Loyalty – submit normally
+                } else if (isSplit) {
                     const total = (parseFloat($('#splitCash').val()) || 0) + (parseFloat($('#splitCard').val()) || 0);
                     if (Math.abs(total - amountDue) > 0.01) {
-                        e.preventDefault();
                         alert('Split payment must equal the total amount due (R' + amountDue.toFixed(2) + ')');
-                        return false;
+                        return;
                     }
                 } else if (currentMethod === 'Cash') {
                     const received = parseFloat($('#cashReceived').val()) || 0;
                     if (received < amountDue) {
-                        e.preventDefault();
                         alert('Cash received must be at least R' + amountDue.toFixed(2));
-                        return false;
+                        return;
                     }
                 }
+
+                const submitBtn = $('#paymentForm button[type=submit]');
+                submitBtn.prop('disabled', true).html('<i class="bi bi-hourglass"></i> Processing...');
+
+                $.ajax({
+                    type: 'POST',
+                    url: $('#paymentForm').attr('action'),
+                    data: $('#paymentForm').serialize(),
+                    success: function(res) {
+                        if (res.success) {
+                            // Build overlay
+                            let changeHtml = res.changeGiven > 0
+                                ? '<p style="font-size:1.1rem">💵 Change: <strong>R ' + res.changeGiven.toFixed(2) + '</strong></p>'
+                                : '';
+                            $('body').append(`
+                                <div id="paySuccessOverlay" style="
+                                    position:fixed;top:0;left:0;width:100%;height:100%;
+                                    background:rgba(0,0,0,0.6);z-index:9999;
+                                    display:flex;align-items:center;justify-content:center;">
+                                    <div style="background:#fff;border-radius:12px;padding:2.5rem 3rem;
+                                        text-align:center;max-width:400px;width:90%;">
+                                        <div style="font-size:4rem;">✅</div>
+                                        <h2 style="color:#198754;margin:0.5rem 0;">Payment Successful!</h2>
+                                        <p style="font-size:1.2rem;">Order <strong>#${res.orderNumber}</strong></p>
+                                        <p style="font-size:1.4rem;font-weight:bold;color:#0d6efd;">R ${parseFloat(res.amount).toFixed(2)}</p>
+                                        ${changeHtml}
+                                        <p class="text-muted" style="font-size:0.85rem;">Redirecting to dashboard...</p>
+                                    </div>
+                                </div>
+                            `);
+                            // Open receipt in background
+                            window.open('/Order/Receipt/' + res.orderId, 'Receipt', 'width=420,height=650,scrollbars=yes');
+                            // Redirect after 2.5 seconds
+                            setTimeout(function() {
+                                window.location.href = '/Home/Dashboard';
+                            }, 2500);
+                        } else {
+                            alert('❌ ' + (res.message || 'Payment failed. Please try again.'));
+                            submitBtn.prop('disabled', false).html('<i class="bi bi-check-circle"></i> Process Payment');
+                        }
+                    },
+                    error: function() {
+                        alert('Network error. Please try again.');
+                        submitBtn.prop('disabled', false).html('<i class="bi bi-check-circle"></i> Process Payment');
+                    }
+                });
             });
 
             // Initialize UI

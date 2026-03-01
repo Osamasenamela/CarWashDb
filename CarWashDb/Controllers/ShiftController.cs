@@ -55,6 +55,22 @@ namespace CarWashManagement.Controllers
         }
 
         /// <summary>
+        /// Display all shifts — Owner/Manager management view
+        /// </summary>
+        [Authorize(Roles = "Owner,Manager")]
+        public async Task<IActionResult> AllShifts()
+        {
+            var shifts = await _context.Shifts
+                .Include(s => s.Cashier)
+                .Include(s => s.Reconciler)
+                .OrderByDescending(s => s.ShiftDate)
+                .ThenByDescending(s => s.OpeningTime)
+                .ToListAsync();
+
+            return View(shifts);
+        }
+
+        /// <summary>
         /// Show details of a specific shift
         /// </summary>
         [Authorize(Roles = "Owner,Manager")]

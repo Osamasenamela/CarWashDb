@@ -1,33 +1,124 @@
+@model IEnumerable<dynamic>
+
 @{
     ViewData["Title"] = "Staff Productivity Report";
+    DateTime startDate = ViewBag.StartDate;
+    DateTime endDate = ViewBag.EndDate;
 }
 
 <div class="row">
     <div class="col-md-12">
-        <div class="card">
-            <div class="card-header bg-primary text-white">
+        <div class="card mb-4">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                 <h4 class="mb-0"><i class="bi bi-people"></i> Staff Productivity Report</h4>
             </div>
             <div class="card-body">
                 
-                <h5>Report Date: @DateTime.Today.ToString("dddd, MMMM dd, yyyy")</h5>
-                
-                <div class="alert alert-primary mt-4">
-                    <h5><i class="bi bi-info-circle"></i> Staff Performance Tracking</h5>
-                    <p class="mb-0">This report tracks individual staff member performance including orders processed, revenue generated, and average service time.</p>
+                <form method="get" class="row g-3 align-items-end mb-4 bg-light p-3 rounded">
+                    <div class="col-md-4">
+                        <label for="startDate" class="form-label fw-bold">From Date</label>
+                        <input type="date" class="form-control" id="startDate" name="startDate" 
+                               value="@startDate.ToString("yyyy-MM-dd")">
+                    </div>
+                    <div class="col-md-4">
+                        <label for="endDate" class="form-label fw-bold">To Date</label>
+                        <input type="date" class="form-control" id="endDate" name="endDate" 
+                               value="@endDate.ToString("yyyy-MM-dd")">
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-filter"></i> Apply Filter
+                        </button>
+                    </div>
+                </form>
+
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle-fill"></i> Showing performance data for <strong>@startDate.ToString("MMM dd, yyyy")</strong> to <strong>@endDate.ToString("MMM dd, yyyy")</strong>
                 </div>
 
-                <div class="card mt-4">
-                    <div class="card-body text-center">
-                        <i class="bi bi-person-badge" style="font-size: 4rem; color: #0d6efd;"></i>
-                        <h5 class="mt-3">Staff Productivity</h5>
-                        <p class="text-muted">Monitor staff performance, track orders per employee, and identify top performers based on sales and customer service.</p>
+                @if (!Model.Any())
+                {
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1"></i>
+                        <h4>No Activity Found</h4>
+                        <p>No staff members processed any completed orders during this period.</p>
                     </div>
-                </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Staff Member</th>
+                                    <th>Role</th>
+                                    <th class="text-center">Total Orders</th>
+                                    <th class="text-end">Revenue Generated</th>
+                                    <th class="text-center">Avg Service Time</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @{ int rank = 1; }
+                                @foreach (var staff in Model)
+                                {
+                                    <tr>
+                                        <td>
+                                            @if (rank == 1)
+                                            {
+                                                <i class="bi bi-trophy-fill text-warning fs-4"></i>
+                                            }
+                                            else if (rank == 2)
+                                            {
+                                                <i class="bi bi-trophy-fill text-secondary fs-5"></i>
+                                            }
+                                            else if (rank == 3)
+                                            {
+                                                <i class="bi bi-trophy-fill fs-5" style="color: #CD7F32;"></i>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted fw-bold ms-2">#@rank</span>
+                                            }
+                                        </td>
+                                        <td class="fw-bold">@staff.StaffName</td>
+                                        <td>
+                                            @if (staff.Role == "Washer")
+                                            {
+                                                <span class="badge bg-info text-dark">@staff.Role</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">@staff.Role</span>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-success fs-6 rounded-pill px-3">@staff.TotalOrders</span>
+                                        </td>
+                                        <td class="text-end fw-bold text-success">
+                                            R @String.Format("{0:N2}", staff.TotalRevenue)
+                                        </td>
+                                        <td class="text-center">
+                                            @if (staff.AvgServiceTime > 0)
+                                            {
+                                                <span class="text-muted"><i class="bi bi-clock"></i> @Math.Round((double)staff.AvgServiceTime, 0) mins</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted fst-italic">N/A</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                    rank++;
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
 
                 <div class="mt-4">
-                    <a href="/Order/Create" class="btn btn-primary">
-                        <i class="bi bi-arrow-left"></i> Back to Orders
+                    <a href="/Report/Index" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> Back to Reports
                     </a>
                 </div>
             </div>

@@ -1,40 +1,160 @@
+@model IEnumerable<CarWashManagement.Models.WashOrder>
+
 @{
     ViewData["Title"] = "Daily Revenue Report";
+    decimal totalRevenue = ViewBag.TotalRevenue ?? 0m;
+    decimal cashRev = ViewBag.CashRev ?? 0m;
+    decimal cardRev = ViewBag.CardRev ?? 0m;
+    decimal eftRev = ViewBag.EFTRev ?? 0m;
+
+    // Calculate percentages for the progress bar
+    decimal cashPct = totalRevenue > 0 ? (cashRev / totalRevenue) * 100 : 0;
+    decimal cardPct = totalRevenue > 0 ? (cardRev / totalRevenue) * 100 : 0;
+    decimal eftPct = totalRevenue > 0 ? (eftRev / totalRevenue) * 100 : 0;
 }
 
-<div class="row">
-    <div class="col-md-12">
-        <div class="card">
-            <div class="card-header bg-info text-white">
-                <h4 class="mb-0"><i class="bi bi-cash-stack"></i> Daily Revenue Report</h4>
-            </div>
-            <div class="card-body">
-                
-                <h5>Report Date: @DateTime.Today.ToString("dddd, MMMM dd, yyyy")</h5>
-                
-                <div class="alert alert-info mt-4">
-                    <h5><i class="bi bi-info-circle"></i> Report Generation</h5>
-                    <p class="mb-0">Daily revenue reports show total sales, payment methods, and order summaries for the selected date. This feature is available to Managers and Owners.</p>
-                </div>
+<div class="container-fluid mt-4">
+    <div class="card">
+        <div class="card-header bg-info text-white">
+            <h4 class="mb-0"><i class="bi bi-cash-stack"></i> Daily Revenue Report</h4>
+        </div>
+        <div class="card-body">
 
-                <div class="card mt-4">
-                    <div class="card-body text-center">
-                        <i class="bi bi-graph-up" style="font-size: 4rem; color: #0dcaf0;"></i>
-                        <h5 class="mt-3">Revenue Report</h5>
-                        <p class="text-muted">This report will show detailed revenue breakdown, payment methods, and performance metrics for today's transactions.</p>
-                        <p><strong>Total Orders Today:</strong> Check the Queue to see current orders</p>
+            <!-- Date Selector -->
+            <div class="card mb-4 bg-light">
+                <div class="card-body">
+                    <form method="get" class="row g-3 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold">Select Date</label>
+                            <input type="date" name="date" class="form-control" value="@ViewBag.SelectedDate" />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-search"></i> View
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card border-success h-100">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Revenue</h6>
+                            <h2 class="text-success">R @String.Format("{0:N2}", totalRevenue)</h2>
+                            <small class="text-muted">Paid today</small>
+                        </div>
                     </div>
                 </div>
-
-                <div class="mt-4">
-                    <a href="/Order/Create" class="btn btn-primary">
-                        <i class="bi bi-arrow-left"></i> Back to Orders
-                    </a>
-                    <a href="/Order/Queue" class="btn btn-success">
-                        <i class="bi bi-list"></i> View Queue
-                    </a>
+                <div class="col-md-4">
+                    <div class="card border-primary h-100">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Total Orders</h6>
+                            <h2 class="text-primary">@ViewBag.TotalOrders</h2>
+                            <small class="text-muted">Completed today</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-danger h-100">
+                        <div class="card-body text-center">
+                            <h6 class="text-muted">Outstanding Unpaid</h6>
+                            <h2 class="text-danger">R @String.Format("{0:N2}", ViewBag.Outstanding ?? 0m)</h2>
+                            <small class="text-muted">Completed but not yet paid</small>
+                        </div>
+                    </div>
                 </div>
             </div>
+
+            <!-- Payment Breakdown -->
+            <div class="card mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">Payment Breakdown</h5>
+                </div>
+                <div class="card-body">
+                    @if (totalRevenue > 0)
+                    {
+                        <div class="progress" style="height: 30px;">
+                            <div class="progress-bar bg-success" role="progressbar" style="width: @Math.Round(cashPct)%" title="Cash: R @cashRev.ToString("N2")">
+                                @(cashPct > 5 ? "Cash " + Math.Round(cashPct) + "%" : "")
+                            </div>
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: @Math.Round(cardPct)%" title="Card: R @cardRev.ToString("N2")">
+                                @(cardPct > 5 ? "Card " + Math.Round(cardPct) + "%" : "")
+                            </div>
+                            <div class="progress-bar bg-info" role="progressbar" style="width: @Math.Round(eftPct)%" title="EFT: R @eftRev.ToString("N2")">
+                                @(eftPct > 5 ? "EFT " + Math.Round(eftPct) + "%" : "")
+                            </div>
+                        </div>
+                        <div class="row text-center mt-3">
+                            <div class="col-4"><i class="bi bi-circle-fill text-success"></i> Cash: <b>R @cashRev.ToString("N2")</b></div>
+                            <div class="col-4"><i class="bi bi-circle-fill text-primary"></i> Card: <b>R @cardRev.ToString("N2")</b></div>
+                            <div class="col-4"><i class="bi bi-circle-fill text-info"></i> EFT: <b>R @eftRev.ToString("N2")</b></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted text-center mb-0">No payments recorded for this date.</p>
+                    }
+                </div>
+            </div>
+
+            <!-- Order List -->
+            <h5 class="mb-3">Transaction History</h5>
+            <div class="table-responsive">
+                <table class="table table-hover table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Time</th>
+                            <th>Order #</th>
+                            <th>Customer</th>
+                            <th>Vehicle</th>
+                            <th>Service</th>
+                            <th>Status</th>
+                            <th>Payment</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model != null && Model.Any())
+                        {
+                            foreach (var order in Model)
+                            {
+                                <tr>
+                                    <td>@order.OrderDate.ToString("HH:mm")</td>
+                                    <td><strong>@order.OrderNumber</strong></td>
+                                    <td>@(order.Customer != null ? $"{order.Customer.FirstName} {order.Customer.LastName}".Trim() : "Walk-in")</td>
+                                    <td>@(order.VehicleType?.TypeName)</td>
+                                    <td>@(order.Service?.ServiceName)</td>
+                                    <td><span class="@order.StatusBadgeClass">@order.OrderStatus</span></td>
+                                    <td>
+                                        @if (order.Payment != null)
+                                        {
+                                            <span class="badge bg-secondary">@order.Payment.PaymentMethod</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Unpaid</span>
+                                        }
+                                    </td>
+                                    <td class="fw-bold">R @order.FinalAmount.ToString("N2")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                                    No completed orders found for this date.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
         </div>
     </div>
 </div>

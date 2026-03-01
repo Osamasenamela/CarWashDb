@@ -37,13 +37,21 @@
                         </button>
                     </div>
                 </div>
-                <div class="col-md-5">
+                <div class="col-md-5" style="position:relative;">
                     <label class="form-label">Search by License Plate</label>
                     <div class="input-group">
-                        <input type="text" id="searchPlate" class="form-control form-control-lg" placeholder="ABC123GP" style="text-transform: uppercase;" />
+                        <input type="text" id="searchPlate" class="form-control form-control-lg"
+                               placeholder="ABC123GP" style="text-transform:uppercase;"
+                               autocomplete="off" />
                         <button type="button" class="btn btn-primary" onclick="searchByPlate()">
                             <i class="bi bi-search"></i> Search
                         </button>
+                    </div>
+                    <!-- Live suggestions dropdown -->
+                    <div id="plateSuggestions" style="display:none;position:absolute;z-index:999;
+                         background:#fff;border:1px solid #dee2e6;border-radius:4px;
+                         width:calc(100% - 90px);max-height:220px;overflow-y:auto;
+                         box-shadow:0 4px 12px rgba(0,0,0,0.12);top:70px;">
                     </div>
                 </div>
                 <div class="col-md-2">
@@ -250,10 +258,11 @@
 
         function searchByPlate() {
             const plate = $('#searchPlate').val().trim().toUpperCase();
-            if (plate.length < 3) {
-                alert('Please enter a valid license plate (min 3 characters)');
+            if (plate.length < 2) {
+                alert('Please enter at least 2 characters of the license plate');
                 return;
             }
+            $('#plateSuggestions').hide();
 
             $.get('/Order/SearchByPlate', { plate: plate }, function(data) {
                 if (data.found) {
@@ -275,6 +284,54 @@
                 alert('Error searching. Please try again.');
             });
         }
+
+        // Live autocomplete for plate search
+        let plateTimer;
+        $('#searchPlate').on('input', function() {
+            clearTimeout(plateTimer);
+            const term = $(this).val().trim();
+            if (term.length < 2) { $('#plateSuggestions').hide(); return; }
+            plateTimer = setTimeout(function() {
+                $.get('/Order/SearchVehicles', { term: term }, function(results) {
+                    if (!results.length) { $('#plateSuggestions').hide(); return; }
+                    let html = '';
+                    results.forEach(function(v) {
+                        html += `<div class="plate-suggestion" style="padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f0f0;"
+                            data-plate="${v.numberPlate}"
+                            data-customer='${JSON.stringify(v)}'>
+                            <strong>${v.numberPlate}</strong>
+                            <span class="text-muted ms-2" style="font-size:0.85rem;">${v.customerName} &bull; ${v.vehicleTypeName} &bull; ${v.totalVisits} visit(s)</span>
+                        </div>`;
+                    });
+                    $('#plateSuggestions').html(html).show();
+                });
+            }, 300);
+        });
+
+        // Click suggestion to select it
+        $(document).on('click', '.plate-suggestion', function() {
+            const plate = $(this).data('plate');
+            const v = $(this).data('customer');
+            $('#searchPlate').val(plate);
+            $('#plateSuggestions').hide();
+            foundCustomer = {
+                customerId: v.customerId,
+                firstName: v.customerName?.split(' ')[0] || '',
+                lastName: v.customerName?.split(' ').slice(1).join(' ') || '',
+                phoneNumber: v.customerPhone,
+                loyaltyPoints: v.loyaltyPoints,
+                totalVisits: v.totalVisits,
+                numberPlate: v.numberPlate
+            };
+            displayCustomer(foundCustomer);
+        });
+
+        // Hide suggestions when clicking outside
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('#searchPlate, #plateSuggestions').length) {
+                $('#plateSuggestions').hide();
+            }
+        });
 
         function displayCustomer(customer) {
             let html = `

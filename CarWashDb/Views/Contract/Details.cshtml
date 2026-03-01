@@ -1,0 +1,229 @@
+@model CarWashManagement.Models.Contract
+
+@{
+    ViewData["Title"] = "Contract Details";
+}
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <!-- Main Contract Information -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-building"></i> Company: @Model.CompanyName</h5>
+                    <span class="badge bg-white text-dark rounded-pill">@Model.ContractNumber</span>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-sm-6 mb-3">
+                            <h6 class="text-muted mb-1">Contact Person</h6>
+                            <p class="fs-5 fw-bold mb-0">@Model.ContactPerson</p>
+                            <p class="text-muted"><i class="bi bi-telephone"></i> @Model.ContactPhone <br> <i class="bi bi-envelope"></i> @(Model.ContactEmail ?? "N/A")</p>
+                        </div>
+                        <div class="col-sm-6 mb-3 text-sm-end">
+                            <h6 class="text-muted mb-1">Contract Status</h6>
+                            @if (Model.Status == "Active")
+                            {
+                                <span class="badge bg-success fs-5">Active</span>
+                            }
+                            else if (Model.Status == "Pending")
+                            {
+                                <span class="badge bg-warning fs-5">Pending</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger fs-5">@Model.Status</span>
+                            }
+                        </div>
+                    </div>
+
+                    <hr />
+
+                    <div class="row text-center mt-3">
+                        <div class="col-4 border-end">
+                            <p class="text-muted mb-1 border-bottom d-inline-block">Vehicles Registered</p>
+                            <h3 class="mt-2 text-primary">@Model.NumberOfVehicles</h3>
+                        </div>
+                        <div class="col-4 border-end">
+                            <p class="text-muted mb-1 border-bottom d-inline-block">Monthly Allowance</p>
+                            <h3 class="mt-2 text-info">@Model.WashesPerMonth</h3>
+                            <p class="small text-muted mb-0">washes per month</p>
+                        </div>
+                        <div class="col-4">
+                            <p class="text-muted mb-1 border-bottom d-inline-block">Monthly Rate</p>
+                            <h3 class="mt-2 text-success">R @String.Format("{0:N2}", Model.MonthlyAmount)</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.Notes))
+            {
+                <div class="card border-0 shadow-sm bg-light">
+                    <div class="card-body">
+                        <h6><i class="bi bi-sticky text-warning"></i> Contract Notes</h6>
+                        <p class="mb-0 text-muted">@Model.Notes</p>
+                    </div>
+                </div>
+            }
+
+            <!-- REGISTERED VEHICLES SECTION -->
+            <div class="card shadow-sm border-0 mt-4 mb-4">
+                <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-car-front"></i> Registered Vehicles (@(Model.RegisteredVehicles?.Count ?? 0) / @Model.NumberOfVehicles)</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.RegisteredVehicles == null || Model.RegisteredVehicles.Count < Model.NumberOfVehicles)
+                    {
+                        <form asp-action="AddVehicle" method="post" class="row gx-2 gy-2 align-items-center mb-3">
+                            <input type="hidden" name="contractId" value="@Model.ContractID" />
+                            <div class="col-md-4">
+                                <label class="visually-hidden" for="numberPlate">License Plate</label>
+                                <input type="text" class="form-control" id="numberPlate" name="numberPlate" placeholder="License Plate *" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="visually-hidden" for="make">Make</label>
+                                <input type="text" class="form-control" id="make" name="make" placeholder="Make">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="visually-hidden" for="model">Model</label>
+                                <input type="text" class="form-control" id="model" name="model" placeholder="Model">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-plus-lg"></i> Add</button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning py-2 mb-3">
+                            <i class="bi bi-info-circle"></i> Maximum vehicle capacity reached.
+                        </div>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>License Plate</th>
+                                    <th>Make & Model</th>
+                                    <th>Added</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.RegisteredVehicles != null && Model.RegisteredVehicles.Any())
+                                {
+                                    foreach (var vehicle in Model.RegisteredVehicles.OrderBy(v => v.AddedDate))
+                                    {
+                                        <tr>
+                                            <td><strong><span class="badge border border-dark text-dark fw-bold px-3 py-2 fs-6">@vehicle.NumberPlate</span></strong></td>
+                                            <td>@(string.IsNullOrWhiteSpace(vehicle.Make) && string.IsNullOrWhiteSpace(vehicle.Model) ? "-" : $"{vehicle.Make} {vehicle.Model}")</td>
+                                            <td class="text-muted small">@vehicle.AddedDate.ToString("dd MMM yyyy")</td>
+                                            <td class="text-end">
+                                                <form asp-action="RemoveVehicle" method="post" style="display:inline;">
+                                                    <input type="hidden" name="contractVehicleId" value="@vehicle.ContractVehicleID" />
+                                                    <input type="hidden" name="contractId" value="@Model.ContractID" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove vehicle @vehicle.NumberPlate from this contract?');">
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-4">No vehicles have been registered to this contract yet.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <!-- END REGISTERED VEHICLES SECTION -->
+
+            <div class="mt-4">
+                <a asp-action="Index" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> Back to List
+                </a>
+                <a asp-action="Edit" asp-route-id="@Model.ContractID" class="btn btn-warning ms-2">
+                    <i class="bi bi-pencil"></i> Edit Contract
+                </a>
+            </div>
+        </div>
+
+        <!-- Metric Sidebar side -->
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white border-bottom-0 pb-0">
+                    <h6 class="text-secondary fw-bold mt-2"><i class="bi bi-calendar-range"></i> Term Dates</h6>
+                </div>
+                <div class="card-body pb-2">
+                    <div class="mb-3">
+                        <span class="text-muted d-block small pb-1 border-bottom mb-2">Start Date</span>
+                        <strong>@Model.StartDate.ToString("dd MMMM yyyy")</strong>
+                    </div>
+                    <div>
+                        <span class="text-muted d-block small pb-1 border-bottom mb-2">End Date</span>
+                        @{
+                            var daysLeft = (Model.EndDate - DateTime.Now).Days;
+                        }
+                        <strong>@Model.EndDate.ToString("dd MMMM yyyy")</strong>
+                        @if (daysLeft > 0 && Model.Status == "Active")
+                        {
+                            <span class="ms-2 badge @((daysLeft < 30) ? "bg-warning" : "bg-success")">
+                                @daysLeft Days Left
+                            </span>
+                        }
+                        else if (daysLeft <= 0)
+                        {
+                            <span class="ms-2 badge bg-danger">Duration Ended</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Analytics tracking side -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="text-secondary fw-bold border-bottom pb-2"><i class="bi bi-droplet-half"></i> Current Month Usage</h6>
+                    
+                    <div class="text-center my-4">
+                        @{
+                            var percentUsed = (double)Model.UsedWashesThisMonth / Model.WashesPerMonth * 100;
+                            var color = "success";
+                            if (percentUsed >= 100) color = "danger";
+                            else if (percentUsed > 80) color = "warning";
+                        }
+                        
+                        <h1 class="display-4 text-@color fw-bold mb-0">@Model.UsedWashesThisMonth <span class="fs-4 text-muted">/ @Model.WashesPerMonth</span></h1>
+                        <p class="text-muted pt-2 mb-0">Washes claimed this month</p>
+                    </div>
+
+                    <div class="progress mb-3" style="height: 10px;">
+                        <div class="progress-bar bg-@color" style="width: @percentUsed%"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between text-muted small mt-2">
+                        <span>Last Wash Detected:</span>
+                        <strong class="text-dark">@(Model.LastWashDate?.ToString("dd MMM, HH:mm") ?? "Never")</strong>
+                    </div>
+
+                    @if (Model.Status == "Active" && Model.UsedWashesThisMonth < Model.WashesPerMonth && daysLeft > 0)
+                    {
+                        <div class="mt-4">
+                            <form asp-action="WashCar" asp-route-id="@Model.ContractID" method="post">
+                                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold text-uppercase" onclick="return confirm('Register a fleet wash to this contract?');">
+                                    <i class="bi bi-check-circle"></i> Log Auto Fleet Wash
+                                </button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

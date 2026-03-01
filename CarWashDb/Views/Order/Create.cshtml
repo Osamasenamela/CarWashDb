@@ -166,22 +166,23 @@
                     url: $(this).attr('action'),
                     data: $(this).serialize(),
                     success: function(response) {
-                        // Show success message
-                        alert('✅ Order created successfully!');
-                        
-                        // Open receipt in new window for printing
-                        if (response.orderId) {
-                            window.open('/Order/Receipt/' + response.orderId, '_blank', 'width=400,height=600');
+                        if (response.success) {
+                            // Open receipt in new window for printing
+                            if (response.orderId) {
+                                window.open('/Order/Receipt/' + response.orderId, '_blank', 'width=420,height=650,scrollbars=yes');
+                            }
+                            // Redirect to dashboard
+                            setTimeout(function() {
+                                window.location.href = '/Home/Dashboard';
+                            }, 500);
+                        } else {
+                            alert('❌ ' + (response.message || 'Error creating order. Please try again.'));
+                            $('#btnSubmit').prop('disabled', false).html('<i class="bi bi-check-circle"></i> Create Order & Print Receipt');
                         }
-                        
-                        // Redirect to dashboard after 1 second
-                        setTimeout(function() {
-                            window.location.href = '/Home/Dashboard';
-                        }, 1000);
                     },
                     error: function() {
                         alert('Error creating order. Please try again.');
-                        $('#btnSubmit').prop('disabled', false).html('<i class="bi bi-check-circle"></i> Create Order');
+                        $('#btnSubmit').prop('disabled', false).html('<i class="bi bi-check-circle"></i> Create Order & Print Receipt');
                     }
                 });
             });

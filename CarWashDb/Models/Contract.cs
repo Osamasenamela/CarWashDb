@@ -66,5 +66,7 @@ namespace CarWashManagement.Models
         // Navigation
         [ForeignKey("CreatedBy")]
         public virtual User Creator { get; set; }
+
+        public virtual ICollection<ContractVehicle> RegisteredVehicles { get; set; }
     }
 }

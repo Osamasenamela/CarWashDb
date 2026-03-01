@@ -67,7 +67,7 @@ namespace CarWashManagement.Models
         public int CreatedBy { get; set; }
 
         [StringLength(500)]
-        public string ? Notes { get; set; }
+        public string Notes { get; set; }
 
         // Computed Properties
         [NotMapped]

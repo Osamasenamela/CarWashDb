@@ -89,8 +89,10 @@ namespace CarWashManagement.Services
                                     Year = model.VehicleYear
                                 };
 
+                                System.Diagnostics.Debug.WriteLine($"[DEBUG-VEHICLE] Saving new vehicle {vehicle.NumberPlate} to Customer {vehicle.CustomerID}");
                                 _context.Vehicles.Add(vehicle);
-                                await _context.SaveChangesAsync();
+                                var savedLines = await _context.SaveChangesAsync();
+                                System.Diagnostics.Debug.WriteLine($"[DEBUG-VEHICLE] Saved DB Lines: {savedLines}");
                             }
 
                             vehicleID = vehicle.VehicleID;
@@ -146,6 +148,12 @@ namespace CarWashManagement.Services
             }
             catch (Exception ex)
             {
+                System.Diagnostics.Debug.WriteLine($"[DEBUG-CATCH] Error creating order: {ex.Message}");
+                if (ex.InnerException != null)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[DEBUG-CATCH] Inner Exception: {ex.InnerException.Message}");
+                }
+                
                 await transaction.RollbackAsync();
                 return (false, $"Error creating order: {ex.Message}", 0);
             }

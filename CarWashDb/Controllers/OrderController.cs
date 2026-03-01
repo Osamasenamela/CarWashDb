@@ -95,7 +95,7 @@ namespace CarWashManagement.Controllers
         /// Display form to create new order
         /// </summary>
         [HttpGet]
-        public async Task<IActionResult> Create()
+        public async Task<IActionResult> Create(string phone = null, string plate = null)
         {
             // Check if user has open shift
             var userId = GetCurrentUserId();
@@ -109,13 +109,18 @@ namespace CarWashManagement.Controllers
 
             await PopulateDropdowns();
 
-            var model = new CreateOrderViewModel();
+            var model = new CreateOrderViewModel
+            {
+                CustomerPhoneNumber = phone,
+                VehicleNumberPlate = plate
+            };
             return View(model);
         }
 
         /// <summary>
         /// Process new order creation
         /// </summary>
+        [Authorize(Roles = "Owner,Manager,Cashier")]
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(CreateOrderViewModel model)
@@ -124,28 +129,44 @@ namespace CarWashManagement.Controllers
             {
                 if (model.VehicleTypeID == 0 || model.ServiceID == 0)
                 {
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                        return Json(new { success = false, message = "Please select both Vehicle Type and Service" });
+
                     TempData["Error"] = "Please select both Vehicle Type and Service";
                     await PopulateDropdowns();
                     return View(model);
                 }
 
-                model.IsWalkIn = true;
+                // Ensure quick orders successfully save to Customer Db by spoofing names if missing
+                if (string.IsNullOrWhiteSpace(model.FirstName) && string.IsNullOrWhiteSpace(model.LastName))
+                {
+                    model.FirstName = "Walk-in";
+                    model.LastName = "Customer";
+                }
+
                 if (model.Discount < 0)
                     model.Discount = 0;
+
+                System.Diagnostics.Debug.WriteLine($"[DEBUG-QUICK-ORDER] IsWalkIn: {model.IsWalkIn}, Phone: {model.CustomerPhoneNumber}, Plate: {model.VehicleNumberPlate}, First: {model.FirstName}");
 
                 var userId = GetCurrentUserId();
                 var (success, message, orderID) = await _orderService.CreateOrderAsync(model, userId);
 
                 if (success)
                 {
-                    TempData["Success"] = $"Order #{orderID} created successfully!";
-                    TempData["OrderID"] = orderID; // Store for receipt printing
+                    // Return JSON for AJAX requests so the receipt popup gets the orderId
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                        return Json(new { success = true, orderId = orderID });
 
-                    // Redirect to dashboard (form closes)
+                    TempData["Success"] = $"Order #{orderID} created successfully!";
+                    TempData["OrderID"] = orderID;
                     return RedirectToAction("Dashboard", "Home");
                 }
                 else
                 {
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                        return Json(new { success = false, message });
+
                     TempData["Error"] = $"Failed to create order: {message}";
                     await PopulateDropdowns();
                     return View(model);
@@ -153,6 +174,9 @@ namespace CarWashManagement.Controllers
             }
             catch (Exception ex)
             {
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                    return Json(new { success = false, message = ex.Message });
+
                 TempData["Error"] = $"ERROR: {ex.Message}";
                 await PopulateDropdowns();
                 return View(model);
@@ -346,6 +370,39 @@ namespace CarWashManagement.Controllers
                 totalVisits = vehicle.WashOrders?.Count ?? 0,
                 lastVisit = vehicle.WashOrders?.OrderByDescending(o => o.OrderDate).FirstOrDefault()?.OrderDate
             });
+        }
+
+        /// <summary>
+        /// Search all vehicles by partial plate number (for autocomplete)
+        /// </summary>
+        [HttpGet]
+        public async Task<IActionResult> SearchVehicles(string term)
+        {
+            if (string.IsNullOrEmpty(term) || term.Length < 2)
+                return Json(new List<object>());
+
+            var vehicles = await _context.Vehicles
+                .Include(v => v.Customer)
+                .Include(v => v.VehicleType)
+                .Include(v => v.WashOrders)
+                .Where(v => v.NumberPlate.ToUpper().Contains(term.ToUpper()))
+                .OrderBy(v => v.NumberPlate)
+                .Take(10)
+                .ToListAsync();
+
+            var result = vehicles.Select(v => new
+            {
+                numberPlate = v.NumberPlate,
+                customerName = v.Customer?.FullName ?? "Walk-in",
+                customerPhone = v.Customer?.PhoneNumber ?? "",
+                customerId = v.CustomerID,
+                vehicleTypeId = v.VehicleTypeID,
+                vehicleTypeName = v.VehicleType?.TypeName ?? "",
+                loyaltyPoints = v.Customer?.LoyaltyPoints ?? 0,
+                totalVisits = v.WashOrders?.Count ?? 0
+            });
+
+            return Json(result);
         }
     }
 }

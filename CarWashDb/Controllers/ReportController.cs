@@ -37,25 +37,105 @@ namespace CarWashManagement.Controllers
         /// <summary>
         /// Daily revenue report
         /// </summary>
-        public IActionResult DailyRevenue()
+        public async Task<IActionResult> DailyRevenue(DateTime? date)
         {
-            return View();
+            var targetDate = date ?? DateTime.Today;
+            ViewBag.SelectedDate = targetDate.ToString("yyyy-MM-dd");
+
+            // Get orders for the day
+            var dailyOrders = await _context.WashOrders
+                .Include(o => o.Payment)
+                .Include(o => o.Customer)
+                .Include(o => o.VehicleType)
+                .Include(o => o.Service)
+                .Where(o => o.OrderDate.Date == targetDate.Date && (o.OrderStatus == "Completed" || o.OrderStatus == "Paid"))
+                .OrderByDescending(o => o.OrderDate)
+                .ToListAsync();
+
+            // Calculate metrics
+            var totalRevenue = dailyOrders.Where(o => o.Payment != null).Sum(o => o.Payment.Amount);
+            var totalOrders = dailyOrders.Count;
+            var outstanding = dailyOrders.Where(o => o.Payment == null).Sum(o => o.FinalAmount);
+
+            // Payment breakdown
+            var cashRev = dailyOrders.Where(o => o.Payment != null && o.Payment.PaymentMethod == "Cash").Sum(o => o.Payment.Amount);
+            var cardRev = dailyOrders.Where(o => o.Payment != null && o.Payment.PaymentMethod == "Card").Sum(o => o.Payment.Amount);
+            var eftRev = dailyOrders.Where(o => o.Payment != null && o.Payment.PaymentMethod == "EFT").Sum(o => o.Payment.Amount);
+
+            ViewBag.TotalRevenue = totalRevenue;
+            ViewBag.TotalOrders = totalOrders;
+            ViewBag.Outstanding = outstanding;
+            ViewBag.CashRev = cashRev;
+            ViewBag.CardRev = cardRev;
+            ViewBag.EFTRev = eftRev;
+
+            return View(dailyOrders);
         }
 
         /// <summary>
         /// Staff productivity report
         /// </summary>
-        public IActionResult StaffProductivity()
+        public async Task<IActionResult> StaffProductivity(DateTime? startDate, DateTime? endDate)
         {
-            return View();
+            startDate ??= new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            endDate ??= DateTime.Today;
+
+            var productivity = await _context.Users
+                .Where(u => u.IsActive && u.UserRoles.Any(ur => ur.Role.RoleName == "Washer" || ur.Role.RoleName == "Manager" || ur.Role.RoleName == "Owner"))
+                .Select(u => new
+                {
+                    StaffId = u.UserID,
+                    StaffName = u.FullName,
+                    Role = u.UserRoles.FirstOrDefault().Role.RoleName,
+                    TotalOrders = _context.WashOrders.Count(o => o.AssignedWasherID == u.UserID && o.OrderDate.Date >= startDate.Value.Date && o.OrderDate.Date <= endDate.Value.Date && (o.OrderStatus == "Completed" || o.OrderStatus == "Paid")),
+                    TotalRevenue = _context.WashOrders.Where(o => o.AssignedWasherID == u.UserID && o.OrderDate.Date >= startDate.Value.Date && o.OrderDate.Date <= endDate.Value.Date && (o.OrderStatus == "Completed" || o.OrderStatus == "Paid")).Sum(o => o.FinalAmount),
+                    AvgServiceTime = _context.WashOrders.Where(o => o.AssignedWasherID == u.UserID && o.OrderDate.Date >= startDate.Value.Date && o.OrderDate.Date <= endDate.Value.Date && o.ServiceTimeMinutes.HasValue).Average(o => (double?)o.ServiceTimeMinutes) ?? 0
+                })
+                .Where(p => p.TotalOrders > 0)
+                .OrderByDescending(p => p.TotalOrders)
+                .ToListAsync();
+
+            ViewBag.StartDate = startDate.Value;
+            ViewBag.EndDate = endDate.Value;
+            
+            return View(productivity);
         }
 
         /// <summary>
         /// Service performance report
         /// </summary>
-        public IActionResult ServicePerformance()
+        public async Task<IActionResult> ServicePerformance(DateTime? startDate, DateTime? endDate)
         {
-            return View();
+            var start = startDate ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+            var end = endDate ?? DateTime.Today;
+
+            ViewBag.StartDate = start.ToString("yyyy-MM-dd");
+            ViewBag.EndDate = end.ToString("yyyy-MM-dd");
+
+            var orders = await _context.WashOrders
+                .Include(o => o.Service)
+                .Include(o => o.Payment)
+                .Where(o => o.OrderDate.Date >= start.Date && o.OrderDate.Date <= end.Date && o.Payment != null)
+                .ToListAsync();
+
+            var totalRevenue = orders.Sum(o => o.Payment.Amount);
+
+            var performance = orders
+                .GroupBy(o => o.Service.ServiceName)
+                .Select(g => new
+                {
+                    ServiceName = g.Key,
+                    TimesOrdered = g.Count(),
+                    TotalRevenue = g.Sum(o => o.Payment.Amount),
+                    AvgPrice = g.Average(o => o.Payment.Amount),
+                    Percentage = totalRevenue > 0 ? (g.Sum(o => o.Payment.Amount) / totalRevenue) * 100 : 0
+                })
+                .OrderByDescending(x => x.TotalRevenue)
+                .ToList();
+
+            ViewBag.TotalRevenue = totalRevenue;
+
+            return View(performance);
         }
 
         /// <summary>

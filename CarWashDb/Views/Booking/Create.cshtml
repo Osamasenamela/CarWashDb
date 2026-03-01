@@ -1,0 +1,164 @@
+@model CarWashManagement.Models.Booking
+
+@{
+    ViewData["Title"] = "Book a Wash";
+    Layout = null; // Do not use the internal dashboard layout
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MoCafe CarWash</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" />
+    
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #212529;
+            padding-top: 2rem;
+            padding-bottom: 2rem;
+        }
+        .public-brand {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+        .public-brand img {
+            max-height: 80px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5 mb-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            
+            <div class="public-brand">
+                <img src="~/image/MoCafe.jpeg" alt="MoCafe CarWash Logo" onerror="this.onerror=null; this.src='/images/logo.png';" />
+            </div>
+
+            <div class="text-center mb-4">
+                <h2 class="fw-bold mt-2">Book Your Car Wash</h2>
+                <p class="text-muted">Skip the queue! Reserve your spot online and we'll be ready for you.</p>
+            </div>
+
+            <div class="card shadow border-0 rounded-4">
+                <div class="card-body p-4 p-md-5">
+                    
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success text-center mb-4">
+                            <h5><i class="bi bi-check-circle-fill"></i> Booking Request Sent!</h5>
+                            <p class="mb-0">@TempData["Success"]</p>
+                            <hr />
+                            <p class="mb-0 small">Please arrive 5 minutes before your scheduled time.</p>
+                        </div>
+                    }
+
+                    <form asp-action="Create" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <h5 class="mb-3 text-primary border-bottom pb-2">1. Your Details</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="CustomerName" class="form-label fw-bold">Full Name <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-person"></i></span>
+                                    <input asp-for="CustomerName" class="form-control" placeholder="John Doe" />
+                                </div>
+                                <span asp-validation-for="CustomerName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="PhoneNumber" class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-telephone"></i></span>
+                                    <input asp-for="PhoneNumber" class="form-control" placeholder="082 123 4567" />
+                                </div>
+                                <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-12">
+                                <label asp-for="Email" class="form-label fw-bold">Email Address (Optional)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                                    <input asp-for="Email" class="form-control" placeholder="john@example.com" />
+                                </div>
+                                <span asp-validation-for="Email" class="text-danger small"></span>
+                                <div class="form-text">We'll send you a confirmation email if provided.</div>
+                            </div>
+                        </div>
+
+                        <h5 class="mb-3 text-primary border-bottom pb-2">2. Vehicle & Service</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="VehicleTypeID" class="form-label fw-bold">Vehicle Type <span class="text-danger">*</span></label>
+                                <select asp-for="VehicleTypeID" class="form-select" asp-items="ViewBag.VehicleTypes">
+                                    <option value="">-- Select Vehicle Size --</option>
+                                </select>
+                                <span asp-validation-for="VehicleTypeID" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="ServiceID" class="form-label fw-bold">Wash Package <span class="text-danger">*</span></label>
+                                <select asp-for="ServiceID" class="form-select" asp-items="ViewBag.Services">
+                                    <option value="">-- Select Wash Service --</option>
+                                </select>
+                                <span asp-validation-for="ServiceID" class="text-danger small"></span>
+                            </div>
+                        </div>
+
+                        <h5 class="mb-3 text-primary border-bottom pb-2">3. Date & Time</h5>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label asp-for="BookingDate" class="form-label fw-bold">Date <span class="text-danger">*</span></label>
+                                <input asp-for="BookingDate" type="date" class="form-control" 
+                                       min="@DateTime.Today.ToString("yyyy-MM-dd")" 
+                                       value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" />
+                                <span asp-validation-for="BookingDate" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="BookingTime" class="form-label fw-bold">Time <span class="text-danger">*</span></label>
+                                <input asp-for="BookingTime" type="time" class="form-control" 
+                                       min="08:00" max="17:00" step="1800" value="09:00" />
+                                <span asp-validation-for="BookingTime" class="text-danger small"></span>
+                                <div class="form-text">Business hours: 08:00 AM - 05:00 PM</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Notes" class="form-label fw-bold">Special Requests (Optional)</label>
+                            <textarea asp-for="Notes" class="form-control" rows="3" placeholder="E.g., Please focus on the interior carpets..."></textarea>
+                            <span asp-validation-for="Notes" class="text-danger small"></span>
+                        </div>
+
+                        <div class="d-grid mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold">
+                                Confirm Booking
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- jQuery and Validation Scripts -->
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js"></script>
+
+</body>
+</html>

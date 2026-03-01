@@ -33,10 +33,26 @@ namespace CarWashManagement.Data
         public DbSet<SystemSetting> SystemSettings { get; set; }
         // In CarWashDbContext.cs
         public DbSet<Contract> Contracts { get; set; }
+        public DbSet<ContractVehicle> ContractVehicles { get; set; }
+        public DbSet<Booking> Bookings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // ============================================================
+            // CONTRACT VEHICLE CONFIGURATION
+            // ============================================================
+            modelBuilder.Entity<ContractVehicle>(entity =>
+            {
+                entity.HasKey(e => e.ContractVehicleID);
+                entity.HasIndex(e => new { e.ContractID, e.NumberPlate }).IsUnique(); // A plate can only be added once per contract
+
+                entity.HasOne(e => e.Contract)
+                    .WithMany(c => c.RegisteredVehicles)
+                    .HasForeignKey(e => e.ContractID)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
 
             // ============================================================
             // USER & AUTHENTICATION CONFIGURATION
@@ -86,9 +102,9 @@ namespace CarWashManagement.Data
                 entity.HasIndex(e => e.PhoneNumber).IsUnique();
                 entity.HasIndex(e => e.LastVisitDate);
 
-                entity.HasCheckConstraint("CHK_Customers_TotalWashes", "[TotalWashes] >= 0");
-                entity.HasCheckConstraint("CHK_Customers_TotalSpent", "[TotalSpent] >= 0");
-                entity.HasCheckConstraint("CHK_Customers_LoyaltyPoints", "[LoyaltyPoints] >= 0");
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Customers_TotalWashes", "[TotalWashes] >= 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Customers_TotalSpent", "[TotalSpent] >= 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Customers_LoyaltyPoints", "[LoyaltyPoints] >= 0"));
             });
 
             modelBuilder.Entity<VehicleType>(entity =>
@@ -96,7 +112,7 @@ namespace CarWashManagement.Data
                 entity.HasKey(e => e.VehicleTypeID);
                 entity.HasIndex(e => e.TypeName).IsUnique();
 
-                entity.HasCheckConstraint("CHK_VehicleTypes_Multiplier", "[PriceMultiplier] > 0");
+                entity.ToTable(t => t.HasCheckConstraint("CHK_VehicleTypes_Multiplier", "[PriceMultiplier] > 0"));
             });
 
             modelBuilder.Entity<Vehicle>(entity =>
@@ -124,9 +140,9 @@ namespace CarWashManagement.Data
             {
                 entity.HasKey(e => e.ServiceID);
 
-                entity.HasCheckConstraint("CHK_Services_BasePrice", "[BasePrice] >= 0");
-                entity.HasCheckConstraint("CHK_Services_EstimatedMinutes", "[EstimatedMinutes] > 0");
-                entity.HasCheckConstraint("CHK_Services_Commission", "[CommissionAmount] >= 0");
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Services_BasePrice", "[BasePrice] >= 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Services_EstimatedMinutes", "[EstimatedMinutes] > 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Services_Commission", "[CommissionAmount] >= 0"));
             });
 
             modelBuilder.Entity<ServicePricing>(entity =>
@@ -144,7 +160,7 @@ namespace CarWashManagement.Data
                     .HasForeignKey(e => e.VehicleTypeID)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasCheckConstraint("CHK_ServicePricing_Price", "[Price] >= 0");
+                entity.ToTable(t => t.HasCheckConstraint("CHK_ServicePricing_Price", "[Price] >= 0"));
             });
 
             // ============================================================
@@ -189,9 +205,9 @@ namespace CarWashManagement.Data
                     .HasForeignKey(e => e.CreatedBy)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasCheckConstraint("CHK_WashOrders_TotalAmount", "[TotalAmount] >= 0");
-                entity.HasCheckConstraint("CHK_WashOrders_Discount", "[Discount] >= 0");
-                entity.HasCheckConstraint("CHK_WashOrders_FinalAmount", "[FinalAmount] >= 0");
+                entity.ToTable(t => t.HasCheckConstraint("CHK_WashOrders_TotalAmount", "[TotalAmount] >= 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_WashOrders_Discount", "[Discount] >= 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_WashOrders_FinalAmount", "[FinalAmount] >= 0"));
             });
 
             modelBuilder.Entity<Payment>(entity =>
@@ -221,7 +237,7 @@ namespace CarWashManagement.Data
                     .HasForeignKey(e => e.VoidedBy)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasCheckConstraint("CHK_Payments_Amount", "[Amount] >= 0");
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Payments_Amount", "[Amount] >= 0"));
             });
 
             modelBuilder.Entity<Shift>(entity =>
@@ -241,9 +257,9 @@ namespace CarWashManagement.Data
                     .HasForeignKey(e => e.ReconciledBy)
                     .OnDelete(DeleteBehavior.Restrict);
 
-                entity.HasCheckConstraint("CHK_Shifts_OpeningFloat", "[OpeningFloat] >= 0");
-                entity.HasCheckConstraint("CHK_Shifts_TotalOrders", "[TotalOrders] >= 0");
-                entity.HasCheckConstraint("CHK_Shifts_TotalRevenue", "[TotalRevenue] >= 0");
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Shifts_OpeningFloat", "[OpeningFloat] >= 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Shifts_TotalOrders", "[TotalOrders] >= 0"));
+                entity.ToTable(t => t.HasCheckConstraint("CHK_Shifts_TotalRevenue", "[TotalRevenue] >= 0"));
             });
 
             modelBuilder.Entity<ShiftCashReconciliation>(entity =>

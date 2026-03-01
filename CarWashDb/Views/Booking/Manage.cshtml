@@ -1,0 +1,191 @@
+@model IEnumerable<CarWashManagement.Models.Booking>
+
+@{
+    ViewData["Title"] = "Manage Online Bookings";
+}
+
+<div class="row mb-4">
+    <div class="col-md-7">
+        <h2><i class="bi bi-calendar-check text-primary"></i> Online Bookings</h2>
+        <p class="text-muted">Manage incoming reservation requests from customers.</p>
+    </div>
+</div>
+
+<!-- QR Code & Sharing Section -->
+<div class="card shadow-sm mb-4 border-primary border-opacity-25 border-top border-3">
+    <div class="card-body p-4">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h5 class="fw-bold mb-2">Share Your Public Booking Link</h5>
+                <p class="text-muted mb-3">Customers can book directly through this link. Print the QR code or share the URL on your social media.</p>
+                <div class="input-group mb-3">
+                    <span class="input-group-text bg-light"><i class="bi bi-link-45deg"></i></span>
+                    <input type="text" class="form-control" id="publicLinkInput" value="" readonly>
+                    <button class="btn btn-primary" type="button" onclick="copyPublicLink()"><i class="bi bi-clipboard"></i> Copy</button>
+                    <a href="/Booking/Create" class="btn btn-outline-primary" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Open</a>
+                </div>
+            </div>
+            <div class="col-md-4 text-center border-start">
+                <div class="p-2 bg-light rounded d-inline-block shadow-sm">
+                    <!-- The QR Code Image -->
+                    <img id="qrCodeImg" src="" alt="Booking QR Code" style="height: 120px; width: 120px;" />
+                </div>
+                <div class="mt-2 small text-muted">Scan to Book</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Script to dynamically build the URL based on the current domain -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Build the full absolute URL to the booking portal
+        var publicUrl = window.location.protocol + "//" + window.location.host + "/Booking/Create";
+        
+        // Output it to the text input
+        document.getElementById('publicLinkInput').value = publicUrl;
+        
+        // Output it to the QR Code API
+        var qrApi = "https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=" + encodeURIComponent(publicUrl);
+        document.getElementById('qrCodeImg').src = qrApi;
+    });
+
+    function copyPublicLink() {
+        var copyText = document.getElementById("publicLinkInput");
+        copyText.select();
+        copyText.setSelectionRange(0, 99999); /* For mobile devices */
+        navigator.clipboard.writeText(copyText.value);
+        
+        // Simple visual feedback
+        var btn = event.currentTarget;
+        var originalHtml = btn.innerHTML;
+        btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+        setTimeout(function() { btn.innerHTML = originalHtml; }, 2000);
+    }
+</script>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-bold">Active Bookings Queue</h5>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th class="ps-4">Date & Time</th>
+                        <th>Customer</th>
+                        <th>Vehicle & Service</th>
+                        <th>Status</th>
+                        <th>Notes</th>
+                        <th class="text-end pe-4">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                                <h5>No active bookings</h5>
+                                <p>There are currently no pending or confirmed bookings.</p>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var booking in Model)
+                        {
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold">@booking.BookingDate.ToString("dd MMM yyyy")</div>
+                                    <div class="text-primary fw-bold"><i class="bi bi-clock"></i> @booking.BookingTime.ToString("hh\\:mm")</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">@booking.CustomerName</div>
+                                    <div class="text-muted small"><i class="bi bi-telephone"></i> @booking.PhoneNumber</div>
+                                </td>
+                                <td>
+                                    <div><span class="badge bg-secondary">@booking.VehicleType?.TypeName</span></div>
+                                    <div class="mt-1">@booking.Service?.ServiceName</div>
+                                </td>
+                                <td>
+                                    @if (booking.Status == "Pending")
+                                    {
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split"></i> Pending</span>
+                                    }
+                                    else if (booking.Status == "Confirmed")
+                                    {
+                                        <span class="badge bg-info text-dark"><i class="bi bi-check-circle"></i> Confirmed</span>
+                                    }
+                                    else if (booking.Status == "Cancelled")
+                                    {
+                                        <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Cancelled</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(booking.Notes))
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" data-bs-placement="top" title="@booking.Notes">
+                                            <i class="bi bi-chat-text"></i> View Notes
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted fst-italic small">None</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    <div class="btn-group" role="group">
+                                        @if (booking.Status == "Pending")
+                                        {
+                                            <form asp-action="Accept" asp-route-id="@booking.BookingID" method="post" class="d-inline">
+                                                <button type="submit" class="btn btn-sm btn-success" title="Accept Booking">
+                                                    <i class="bi bi-check-lg"></i> Accept
+                                                </button>
+                                            </form>
+                                        }
+
+                                        @if (booking.Status == "Confirmed" || booking.Status == "Pending")
+                                        {
+                                            <form asp-action="MarkArrived" asp-route-id="@booking.BookingID" method="post" class="d-inline ms-1">
+                                                <!-- IMPORTANT: This creates a wash order -->
+                                                <button type="submit" class="btn btn-sm btn-primary fw-bold" title="Customer has arrived">
+                                                    <i class="bi bi-car-front"></i> Arrived
+                                                </button>
+                                            </form>
+                                            
+                                            <form asp-action="Cancel" asp-route-id="@booking.BookingID" method="post" class="d-inline ms-1" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel Booking">
+                                                    <i class="bi bi-x-lg"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        })
+    </script>
+}

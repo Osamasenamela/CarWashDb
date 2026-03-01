@@ -1,0 +1,120 @@
+@using CarWashManagement.Models
+@model Shift
+@{
+    ViewData["Title"] = "Shift Details";
+    var payments = ViewBag.CashReconciliations as IEnumerable<ShiftCashReconciliation> ?? new List<ShiftCashReconciliation>();
+    var isOpen = !Model.ClosingTime.HasValue;
+}
+
+<div class="container-fluid mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4><i class="bi bi-journal-check"></i> Shift Details — @Model.ShiftNumber</h4>
+        <a href="/Shift/AllShifts" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to All Shifts
+        </a>
+    </div>
+
+    <div class="row">
+        <!-- Shift Summary -->
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header @(isOpen ? "bg-success" : "bg-secondary") text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-clock"></i> Shift Info
+                        @if (isOpen)
+                        {
+                            <span class="badge bg-light text-success ms-2">OPEN</span>
+                        }
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless mb-0">
+                        <tr><th>Shift Number</th><td>@Model.ShiftNumber</td></tr>
+                        <tr><th>Date</th><td>@Model.ShiftDate.ToString("dd MMM yyyy")</td></tr>
+                        <tr><th>Type</th><td>@Model.ShiftType</td></tr>
+                        <tr><th>Cashier</th><td>@(Model.Cashier?.FullName ?? "—")</td></tr>
+                        <tr><th>Opened</th><td>@Model.OpeningTime.ToString("HH:mm")</td></tr>
+                        <tr><th>Closed</th><td>@(Model.ClosingTime.HasValue ? Model.ClosingTime.Value.ToString("HH:mm") : "Still open")</td></tr>
+                        <tr><th>Opening Float</th><td>R @Model.OpeningFloat.ToString("N2")</td></tr>
+                        <tr><th>Total Orders</th><td>@Model.TotalOrders</td></tr>
+                        <tr><th>Total Revenue</th><td><strong>R @Model.TotalRevenue.ToString("N2")</strong></td></tr>
+                        @if (Model.Variance.HasValue)
+                        {
+                            <tr>
+                                <th>Variance</th>
+                                <td class="@(Model.Variance < 0 ? "text-danger" : "text-success")">
+                                    R @Model.Variance.Value.ToString("N2")
+                                </td>
+                            </tr>
+                        }
+                        <tr>
+                            <th>Reconciled</th>
+                            <td>
+                                @if (Model.IsReconciled)
+                                {
+                                    <span class="badge bg-success">Yes — by @(Model.Reconciler?.FullName ?? "—")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-warning text-dark">No</span>
+                                    if (!isOpen)
+                                    {
+                                        <form method="post" action="/Shift/ReconcileShift" class="d-inline ms-2">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@Model.ShiftID" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success"
+                                                    onclick="return confirm('Mark this shift as reconciled?')">
+                                                <i class="bi bi-check"></i> Reconcile
+                                            </button>
+                                        </form>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cash Reconciliations -->
+        <div class="col-md-6">
+            <div class="card mb-3">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-cash-stack"></i> Cash Reconciliations</h5>
+                </div>
+                <div class="card-body">
+                    @if (!payments.Any())
+                    {
+                        <p class="text-muted mb-0">No cash reconciliations recorded for this shift.</p>
+                    }
+                    else
+                    {
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Counted By</th>
+                                    <th>Total Cash</th>
+                                    <th>Verified By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var r in payments)
+                                {
+                                    <tr>
+                                        <td>@r.CountDate.ToString("dd MMM HH:mm")</td>
+                                        <td>@r.ReconciliationType</td>
+                                        <td>@(r.Counter?.FullName ?? "—")</td>
+                                        <td><strong>R @r.TotalCash.ToString("N2")</strong></td>
+                                        <td>@(r.Verifier?.FullName ?? "—")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

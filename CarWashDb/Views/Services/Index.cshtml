@@ -1,0 +1,72 @@
+@model IEnumerable<CarWashManagement.Models.Service>
+
+@{
+    ViewData["Title"] = "Services";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Services & Pricing Management</h2>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add New Service
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-task"></i> Available Services
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Service Name</th>
+                        <th>Base Price (ZAR)</th>
+                        <th>Duration</th>
+                        <th>Commission (ZAR)</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.ServiceID</td>
+                            <td class="fw-bold">@item.ServiceName</td>
+                            <td>R @item.BasePrice.ToString("F2")</td>
+                            <td>@item.DurationDisplay</td>
+                            <td>R @item.CommissionAmount.ToString("F2")</td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@item.ServiceID" class="btn btn-sm btn-outline-primary" title="Edit Service">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a asp-action="Details" asp-route-id="@item.ServiceID" class="btn btn-sm btn-outline-info" title="Manage Pricing">
+                                    <i class="bi bi-cash-coin"></i> Prices
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (!Model.Any())
+        {
+            <div class="text-center p-4 text-muted">
+                <i class="bi bi-info-circle fs-2"></i>
+                <p class="mt-2">No services found. Click 'Add New Service' to create one.</p>
+            </div>
+        }
+    </div>
+</div>

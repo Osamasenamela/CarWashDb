@@ -73,17 +73,17 @@
             <div class="tab-content">
                 <!-- Active Contracts -->
                 <div class="tab-pane fade show active" id="active">
-                    @await Html.PartialAsync("_ContractsTable", Model?.Where(c => c.Status == "Active").ToList())
+                    @await Html.PartialAsync("Table", Model?.Where(c => c.Status == "Active").ToList())
                 </div>
                 
                 <!-- Pending Contracts -->
                 <div class="tab-pane fade" id="pending">
-                    @await Html.PartialAsync("_ContractsTable", Model?.Where(c => c.Status == "Pending").ToList())
+                    @await Html.PartialAsync("Table", Model?.Where(c => c.Status == "Pending").ToList())
                 </div>
                 
                 <!-- Expired Contracts -->
                 <div class="tab-pane fade" id="expired">
-                    @await Html.PartialAsync("_ContractsTable", Model?.Where(c => c.Status == "Expired").ToList())
+                    @await Html.PartialAsync("Table", Model?.Where(c => c.Status == "Expired").ToList())
                 </div>
             </div>
         </div>

@@ -16,50 +16,70 @@
                 margin: 0;
                 padding: 0;
             }
+            .no-print { display: none; }
         }
-        
+
         body {
             font-family: 'Courier New', monospace;
             width: 80mm;
             margin: 0 auto;
             padding: 5mm;
-            font-size: 12pt;
+            font-size: 11pt;
         }
-        
+
         .header {
             text-align: center;
             font-weight: bold;
             font-size: 16pt;
-            margin-bottom: 5mm;
+            margin-bottom: 2mm;
         }
-        
+
+        .sub-header {
+            text-align: center;
+            font-size: 9pt;
+            margin-bottom: 4mm;
+            color: #333;
+        }
+
         .divider {
             border-top: 1px dashed #000;
             margin: 3mm 0;
         }
-        
+
         .row {
             display: flex;
             justify-content: space-between;
             margin: 2mm 0;
         }
-        
+
         .label {
             font-weight: bold;
         }
-        
+
         .total {
             font-size: 14pt;
             font-weight: bold;
             margin-top: 5mm;
         }
-        
+
         .footer {
             text-align: center;
-            margin-top: 10mm;
-            font-size: 10pt;
+            margin-top: 8mm;
+            font-size: 9pt;
         }
-        
+
+        .print-btn {
+            display: block;
+            margin: 10px auto;
+            padding: 8px 24px;
+            background: #0d6efd;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
         @@page {
             size: 80mm auto;
             margin: 0;
@@ -67,54 +87,68 @@
     </style>
 </head>
 <body>
-    <div class="header">
-        ABC CAR WASH
+    <!-- Business Header -->
+    <div class="header">MoCafe CarWash</div>
+    <div class="sub-header">
+        Car Wash Management System<br/>
+        Tel: +27 12 345 6789<br/>
+        www.mocafecarwash.co.za
     </div>
-    
+
     <div class="divider"></div>
-    
+
     <div class="row">
         <span class="label">Date:</span>
-        <span>@Model.OrderDate.Day @Model.OrderDate.ToString("MMM") @Model.OrderDate.Year @Model.OrderDate.ToString("HH:mm")</span>
+        <span>@Model.OrderDate.ToString("dd MMM yyyy HH:mm")</span>
     </div>
-    
+
     <div class="row">
         <span class="label">Order #:</span>
         <span>@Model.OrderNumber</span>
     </div>
-    
+
     <div class="divider"></div>
-    
+
+    <!-- Customer & Vehicle Info -->
     <div class="row">
         <span class="label">Customer:</span>
         <span>@(Model.Customer?.FullName ?? "Walk-in")</span>
     </div>
-    
+
+    @if (!string.IsNullOrEmpty(Model.Customer?.PhoneNumber))
+    {
+        <div class="row">
+            <span class="label">Contact:</span>
+            <span>@Model.Customer.PhoneNumber</span>
+        </div>
+    }
+
     @if (!string.IsNullOrEmpty(Model.Vehicle?.NumberPlate))
     {
         <div class="row">
-            <span class="label">Plate:</span>
-            <span>@Model.Vehicle.NumberPlate</span>
+            <span class="label">License Plate:</span>
+            <span><strong>@Model.Vehicle.NumberPlate</strong></span>
         </div>
     }
-    
+
     <div class="row">
-        <span class="label">Car:</span>
+        <span class="label">Vehicle Type:</span>
         <span>@(Model.VehicleType?.TypeName ?? "")</span>
     </div>
-    
+
     <div class="divider"></div>
-    
+
+    <!-- Service & Amount -->
     <div class="row">
         <span class="label">Service:</span>
         <span></span>
     </div>
-    
+
     <div class="row">
         <span>@(Model.Service?.ServiceName ?? "")</span>
         <span>R @String.Format("{0:N2}", Model.TotalAmount)</span>
     </div>
-    
+
     @if (Model.Discount > 0)
     {
         <div class="row">
@@ -122,21 +156,21 @@
             <span>-R @String.Format("{0:N2}", Model.Discount)</span>
         </div>
     }
-    
+
     <div class="divider"></div>
-    
+
     <div class="row total">
         <span>TOTAL:</span>
         <span>R @String.Format("{0:N2}", Model.FinalAmount)</span>
     </div>
-    
+
     @if (Model.Payment != null)
     {
         <div class="row">
             <span class="label">Payment:</span>
             <span>@Model.Payment.PaymentMethod</span>
         </div>
-        
+
         @if (Model.Payment.PaymentMethod == "Cash" && Model.Payment.ChangeGiven > 0)
         {
             <div class="row">
@@ -156,9 +190,9 @@
             <span>UNPAID</span>
         </div>
     }
-    
+
     <div class="divider"></div>
-    
+
     @if (Model.Customer != null)
     {
         <div style="text-align: center; margin: 5mm 0;">
@@ -173,21 +207,23 @@
             }
         </div>
     }
-    
+
     <div class="footer">
         Thank you for your business!<br/>
         Visit us again soon<br/>
         <br/>
-        Tel: 012-345-6789<br/>
-        www.abccarwash.co.za
+        MoCafe CarWash<br/>
+        Tel: +27 12 345 6789
     </div>
-    
+
+    <!-- Print button (hidden when printing) -->
+    <div class="no-print" style="text-align:center; margin-top:10mm;">
+        <button class="print-btn" onclick="window.print()">🖨 Print Receipt</button>
+    </div>
+
     <script>
-        // Auto-print when page loads
         window.onload = function() {
             window.print();
-            // Close after printing (optional)
-            // setTimeout(function() { window.close(); }, 1000);
         };
     </script>
 </body>

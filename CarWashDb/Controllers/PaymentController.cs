@@ -78,7 +78,7 @@ namespace CarWashManagement.Controllers
 
             // Check if user has open shift
             var currentShift = await _shiftService.GetCurrentShiftAsync(userId);
-            if (currentShift == null && !User.IsInRole("Manager") && !User.IsInRole("Owner"))
+            if (currentShift == null)
             {
                 TempData["Error"] = "You must have an open shift to process payments.";
                 return RedirectToAction("OpenShift", "Shift");
@@ -131,8 +131,18 @@ namespace CarWashManagement.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Process(ProcessPaymentViewModel model)
         {
-            if (!ModelState.IsValid)
+            // Clear model state errors for fields that aren't user-entered
+            ModelState.Remove("OrderNumber");
+            ModelState.Remove("CustomerName");
+            ModelState.Remove("VehicleDescription");
+            ModelState.Remove("ServiceName");
+
+            if (string.IsNullOrEmpty(model.PaymentMethod))
             {
+                var msg = "Please select a valid payment method.";
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                    return Json(new { success = false, message = msg });
+                ModelState.AddModelError("PaymentMethod", msg);
                 return View(model);
             }
 
@@ -141,45 +151,55 @@ namespace CarWashManagement.Controllers
             {
                 if (!model.CashReceived.HasValue || model.CashReceived.Value < model.AmountDue)
                 {
-                    ModelState.AddModelError("CashReceived", "Cash received must be equal to or greater than amount due.");
+                    var msg = "Cash received must be equal to or greater than amount due.";
+                    if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                        return Json(new { success = false, message = msg });
+                    ModelState.AddModelError("CashReceived", msg);
                     return View(model);
                 }
                 model.ChangeGiven = model.CashReceived.Value - model.AmountDue;
             }
-            else if (model.PaymentMethod == "Card" || model.PaymentMethod == "EFT")
+            else if (model.PaymentMethod == "Card" || model.PaymentMethod == "EFT" || model.PaymentMethod == "QRCode")
             {
-                // For card/EFT, ask for transaction reference from external machine
-                if (string.IsNullOrEmpty(model.TransactionReference))
-                {
-                    ModelState.AddModelError("TransactionReference",
-                        "Please enter the approval code from your card machine");
-                    return View(model);
-                }
-
-                // No change for card payments
+                // Standalone machine - no approval code required
                 model.CashReceived = null;
                 model.ChangeGiven = null;
             }
+            else 
+            {
+                var msg = "Unsupported payment method.";
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                    return Json(new { success = false, message = msg });
+                ModelState.AddModelError("PaymentMethod", msg);
+                return View(model);
+            }
 
             var userId = GetCurrentUserId();
-
-            // ✅ PROCESS PAYMENT - This marks order as PAID immediately
             var (success, message, paymentID) = await _paymentService.ProcessPaymentAsync(model, userId);
 
             if (success)
             {
-                // ✅ SUCCESS MESSAGE
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                    return Json(new
+                    {
+                        success = true,
+                        message = $"Payment of R {model.AmountDue:N2} received. Order #{model.OrderNumber} is now PAID.",
+                        orderId = model.OrderID,
+                        orderNumber = model.OrderNumber,
+                        amount = model.AmountDue,
+                        changeGiven = model.ChangeGiven ?? 0
+                    });
+
                 TempData["PaymentSuccess"] = $"Payment of R {model.AmountDue:N2} processed successfully! Order #{model.OrderNumber}";
                 TempData["Success"] = "✅ PAYMENT COMPLETED";
-
-                // ✅ Auto-print receipt
                 TempData["PrintReceiptOrderID"] = model.OrderID;
-
-                // ✅ REDIRECT TO DASHBOARD
                 return RedirectToAction("Dashboard", "Home");
             }
             else
             {
+                if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+                    return Json(new { success = false, message });
+
                 TempData["Error"] = message;
                 return View(model);
             }

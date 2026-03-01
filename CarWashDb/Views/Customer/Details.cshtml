@@ -1,0 +1,177 @@
+@model CarWashManagement.Models.Customer
+
+@{
+    ViewData["Title"] = "Customer Details";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            <i class="bi bi-person-badge"></i> Customer Details
+        </h2>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> Back to List
+            </a>
+            <a asp-action="Edit" asp-route-id="@Model.CustomerID" class="btn btn-primary">
+                <i class="bi bi-pencil"></i> Edit Customer
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Customer Info Card -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-info-circle"></i> Personal Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4 text-muted">Full Name</dt>
+                        <dd class="col-sm-8 fw-bold">@Model.FullName</dd>
+
+                        <dt class="col-sm-4 text-muted">Phone</dt>
+                        <dd class="col-sm-8">@Model.PhoneNumber</dd>
+
+                        <dt class="col-sm-4 text-muted">Email</dt>
+                        <dd class="col-sm-8">@(string.IsNullOrEmpty(Model.Email) ? "N/A" : Model.Email)</dd>
+
+                        <dt class="col-sm-4 text-muted">Joined</dt>
+                        <dd class="col-sm-8">@Model.RegisteredDate.ToString("MMM dd, yyyy")</dd>
+
+                        <dt class="col-sm-4 text-muted">Last Visit</dt>
+                        <dd class="col-sm-8">
+                            @(Model.LastVisitDate.HasValue ? Model.LastVisitDate.Value.ToString("MMM dd, yyyy") : "Never")
+                        </dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loyalty Card -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="card-title mb-0"><i class="bi bi-star-fill"></i> Loyalty Program</h5>
+                </div>
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <div class="display-4 fw-bold text-warning mb-2">@Model.LoyaltyPoints</div>
+                    <div class="text-muted text-uppercase fw-bold mb-3">Total Points</div>
+                    
+                    <div class="row text-center mt-3">
+                        <div class="col-6 border-end">
+                            <div class="h5 mb-0">@Model.TotalWashes</div>
+                            <small class="text-muted">Total Washes</small>
+                        </div>
+                        <div class="col-6">
+                            <div class="h5 mb-0">@Model.TotalSpent.ToString("C")</div>
+                            <small class="text-muted">Total Spent</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vehicles Card -->
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="card-title mb-0"><i class="bi bi-car-front"></i> Registered Vehicles</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Vehicles != null && Model.Vehicles.Any())
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var vehicle in Model.Vehicles)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-0 bg-transparent text-white">
+                                    <div>
+                                        <div class="fw-bold">@vehicle.NumberPlate</div>
+                                        <small class="text-muted">@vehicle.VehicleDescription</small>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted my-4">
+                            <i class="bi bi-inbox fs-1 d-block mb-3"></i>
+                            <p>No vehicles registered</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order History -->
+    <div class="card">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="card-title mb-0"><i class="bi bi-clock-history"></i> Wash History</h5>
+        </div>
+        <div class="card-body p-0">
+            @if (Model.WashOrders != null && Model.WashOrders.Any())
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light text-dark">
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Date</th>
+                                <th>Vehicle</th>
+                                <th>Service</th>
+                                <th>Amount</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var order in Model.WashOrders.OrderByDescending(o => o.OrderDate))
+                            {
+                                <tr>
+                                    <td>#@order.OrderID</td>
+                                    <td>@order.OrderDate.ToString("MMM dd, yyyy HH:mm")</td>
+                                    <td>
+                                        @{
+                                            var v = Model.Vehicles?.FirstOrDefault(v => v.VehicleID == order.VehicleID);
+                                            @(v != null ? v.NumberPlate : "Walk-in")
+                                        }
+                                    </td>
+                                    <td>@(order.Service?.ServiceName ?? "Unknown Service")</td>
+                                    <td>@order.TotalAmount.ToString("C")</td>
+                                    <td>
+                                        @if (order.OrderStatus == "Completed")
+                                        {
+                                            <span class="badge bg-success">Completed</span>
+                                        }
+                                        else if (order.OrderStatus == "Pending" || order.OrderStatus == "Waiting")
+                                        {
+                                            <span class="badge bg-warning text-dark">@order.OrderStatus</span>
+                                        }
+                                        else if (order.OrderStatus == "Voided" || order.OrderStatus == "Cancelled")
+                                        {
+                                            <span class="badge bg-danger">@order.OrderStatus</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@order.OrderStatus</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="text-center text-muted p-5">
+                    <i class="bi bi-receipt fs-1 d-block mb-3"></i>
+                    <h4>No Wash History</h4>
+                    <p>This customer hasn't made any wash orders yet.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -91,7 +91,6 @@
     <div class="header">MoCafe CarWash</div>
     <div class="sub-header">
         Car Wash Management System<br/>
-        Tel: +27 12 345 6789<br/>
         www.mocafecarwash.co.za
     </div>
 
@@ -197,12 +196,12 @@
     {
         <div style="text-align: center; margin: 5mm 0;">
             <div><strong>Loyalty Points</strong></div>
-            <div>This visit: +@((int)Model.FinalAmount) points</div>
+            <div>This visit: +1 point</div>
             <div>Total: @Model.Customer.LoyaltyPoints points</div>
-            @if (Model.Customer.LoyaltyPoints >= 400)
+            @if (Model.Customer.LoyaltyPoints >= 4)
             {
                 <div style="margin-top: 3mm; font-weight: bold;">
-                    *** FREE WASH EARNED! ***
+                    *** YOU QUALIFY FOR A FREE WASH ***
                 </div>
             }
         </div>
@@ -212,8 +211,7 @@
         Thank you for your business!<br/>
         Visit us again soon<br/>
         <br/>
-        MoCafe CarWash<br/>
-        Tel: +27 12 345 6789
+        MoCafe CarWash
     </div>
 
     <!-- Print button (hidden when printing) -->

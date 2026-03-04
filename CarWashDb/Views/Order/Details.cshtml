@@ -117,7 +117,7 @@
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="status" value="InProgress" />
                         <button type="submit" class="btn btn-info w-100 mb-2">
-                            <i class="bi bi-play-circle"></i> Start Washing
+                            Start Washing
                         </button>
                     </form>
                 }
@@ -128,7 +128,7 @@
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="status" value="Completed" />
                         <button type="submit" class="btn btn-success w-100 mb-2">
-                            <i class="bi bi-check-circle"></i> Mark Complete
+                            Mark Complete
                         </button>
                     </form>
                 }
@@ -136,12 +136,12 @@
                 @if (Model.OrderStatus == "Completed")
                 {
                     <a href="/Payment/Process/@Model.OrderID" class="btn btn-primary w-100 mb-2">
-                        <i class="bi bi-cash"></i> Process Payment
+                        Process Payment
                     </a>
                 }
 
                 <a href="/Order/Create" class="btn btn-secondary w-100">
-                    <i class="bi bi-arrow-left"></i> Back to Create Order
+                    Back to Create Order
                 </a>
             </div>
         </div>

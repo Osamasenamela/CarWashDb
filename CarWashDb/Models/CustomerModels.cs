@@ -50,6 +50,8 @@ namespace CarWashManagement.Models
         [Display(Name = "Last Visit")]
         public DateTime? LastVisitDate { get; set; }
 
+        public bool IsDeleted { get; set; } = false;
+
         // Computed Properties
         [NotMapped]
         [Display(Name = "Full Name")]
@@ -134,6 +136,8 @@ namespace CarWashManagement.Models
 
         [Range(1900, 2100)]
         public int? Year { get; set; }
+
+        public bool IsDeleted { get; set; } = false;
 
         // Computed Properties
         [NotMapped]

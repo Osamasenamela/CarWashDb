@@ -170,6 +170,50 @@ namespace CarWashManagement.Controllers
             return RedirectToAction(nameof(Details), new { id = serviceId });
         }
 
+        // GET: Services/Delete/5
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null)
+            {
+                return NotFound();
+            }
+
+            var service = await _context.Services
+                .Include(s => s.WashOrders)
+                .FirstOrDefaultAsync(m => m.ServiceID == id);
+                
+            if (service == null)
+            {
+                return NotFound();
+            }
+
+            return View(service);
+        }
+
+        // POST: Services/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var service = await _context.Services
+                .Include(s => s.WashOrders)
+                .Include(s => s.ServicePricings)
+                .FirstOrDefaultAsync(m => m.ServiceID == id);
+                
+            if (service == null)
+            {
+                return NotFound();
+            }
+
+            // Soft Delete the Service (automatically hidden from lists via Global Query Filter)
+            service.IsDeleted = true;
+            _context.Update(service);
+            await _context.SaveChangesAsync();
+            
+            TempData["Success"] = "Service deleted successfully.";
+            return RedirectToAction(nameof(Index));
+        }
+
         private bool ServiceExists(int id)
         {
             return _context.Services.Any(e => e.ServiceID == id);

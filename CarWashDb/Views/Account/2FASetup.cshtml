@@ -41,7 +41,7 @@
                                 </ul>
                             </div>
                             <button type="button" class="btn btn-primary" id="btnEnable2FA">
-                                <i class="bi bi-shield-plus"></i> Enable 2FA
+                                Enable 2FA
                             </button>
                         </div>
                     </div>
@@ -70,7 +70,7 @@
                                     <div class="alert alert-secondary">
                                         <code id="manualCode" style="font-size: 1.2rem; user-select: all;">ABCD EFGH IJKL MNOP</code>
                                         <button type="button" class="btn btn-sm btn-outline-secondary mt-2" onclick="copyCode()">
-                                            <i class="bi bi-clipboard"></i> Copy
+                                            Copy
                                         </button>
                                     </div>
                                     <h6 class="mt-4">Recommended Apps:</h6>
@@ -82,7 +82,7 @@
                                 </div>
                             </div>
                             <button type="button" class="btn btn-primary" id="btnNext">
-                                <i class="bi bi-arrow-right"></i> Next Step
+                                Next Step
                             </button>
                         </div>
                     </div>
@@ -113,7 +113,7 @@
                                     </div>
                                 </div>
                                 <button type="submit" class="btn btn-success btn-lg">
-                                    <i class="bi bi-check-circle"></i> Complete Setup
+                                    Complete Setup
                                 </button>
                             </form>
                         </div>
@@ -141,10 +141,10 @@
                                 </div>
                             </div>
                             <button type="button" class="btn btn-warning" onclick="window.print()">
-                                <i class="bi bi-printer"></i> Print Backup Codes
+                                Print Backup Codes
                             </button>
                             <button type="button" class="btn btn-outline-warning" onclick="downloadCodes()">
-                                <i class="bi bi-download"></i> Download as Text
+                                Download as Text
                             </button>
                         </div>
                     </div>
@@ -159,11 +159,11 @@
                             <form asp-action="Disable2FA" method="post" onsubmit="return confirm('Are you sure you want to disable 2FA? This will make your account less secure.');">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-danger">
-                                    <i class="bi bi-shield-x"></i> Disable 2FA
+                                    Disable 2FA
                                 </button>
                             </form>
                             <button type="button" class="btn btn-outline-primary mt-2" onclick="showBackupCodes()">
-                                <i class="bi bi-file-text"></i> View Backup Codes
+                                View Backup Codes
                             </button>
                         </div>
                     </div>

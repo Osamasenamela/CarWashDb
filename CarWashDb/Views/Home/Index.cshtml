@@ -1,4 +1,4 @@
-﻿@{
+@{
     ViewData["Title"] = "Home";
 }
 
@@ -6,7 +6,7 @@
     @if (TempData["Success"] != null)
     {
         <div class="alert alert-success alert-dismissible fade show">
-            <h4><i class="bi bi-check-circle"></i> Success!</h4>
+            <h4>Success!</h4>
             <p>@TempData["Success"]</p>
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
@@ -15,11 +15,11 @@
     <div class="card">
         <div class="card-body text-center py-5">
             <img src="~/image/MoCafe.jpeg" alt="MoCafe Logo" class="img-fluid mb-4" style="max-height: 150px; border-radius: 15px; box-shadow: 0 8px 16px rgba(0,0,0,0.15);" />
-            <h2 class="display-6 fw-bold">🎉 Order Created Successfully!</h2>
+            <h2 class="display-6 fw-bold">?? Order Created Successfully!</h2>
             <p class="lead mt-3 text-muted">Your car wash order has been created.</p>
             <div class="mt-4">
                 <a href="/Order/Create" class="btn btn-primary btn-lg">
-                    <i class="bi bi-plus-circle"></i> Create Another Order
+                    Create Another Order
                 </a>
             </div>
         </div>

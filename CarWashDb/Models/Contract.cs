@@ -55,6 +55,9 @@ namespace CarWashManagement.Models
         [StringLength(500)]
         public string Notes { get; set; }
 
+        // Soft Delete
+        public bool IsDeleted { get; set; } = false;
+
         // Tracking
         public int UsedWashesThisMonth { get; set; } = 0;
         public DateTime? LastWashDate { get; set; }

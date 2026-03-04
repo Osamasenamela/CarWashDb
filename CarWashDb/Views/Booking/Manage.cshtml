@@ -19,10 +19,10 @@
                 <h5 class="fw-bold mb-2">Share Your Public Booking Link</h5>
                 <p class="text-muted mb-3">Customers can book directly through this link. Print the QR code or share the URL on your social media.</p>
                 <div class="input-group mb-3">
-                    <span class="input-group-text bg-light"><i class="bi bi-link-45deg"></i></span>
+                    <span class="input-group-text bg-light"></span>
                     <input type="text" class="form-control" id="publicLinkInput" value="" readonly>
-                    <button class="btn btn-primary" type="button" onclick="copyPublicLink()"><i class="bi bi-clipboard"></i> Copy</button>
-                    <a href="/Booking/Create" class="btn btn-outline-primary" target="_blank"><i class="bi bi-box-arrow-up-right"></i> Open</a>
+                    <button class="btn btn-primary" type="button" onclick="copyPublicLink()">Copy</button>
+                    <a href="/Booking/Create" class="btn btn-outline-primary" target="_blank">Open</a>
                 </div>
             </div>
             <div class="col-md-4 text-center border-start">
@@ -59,7 +59,7 @@
         // Simple visual feedback
         var btn = event.currentTarget;
         var originalHtml = btn.innerHTML;
-        btn.innerHTML = '<i class="bi bi-check2"></i> Copied!';
+        btn.innerHTML = 'Copied!';
         setTimeout(function() { btn.innerHTML = originalHtml; }, 2000);
     }
 </script>
@@ -67,7 +67,7 @@
 @if (TempData["Success"] != null)
 {
     <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="bi bi-check-circle-fill"></i> @TempData["Success"]
+        @TempData["Success"]
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
@@ -135,7 +135,7 @@
                                     @if (!string.IsNullOrEmpty(booking.Notes))
                                     {
                                         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="tooltip" data-bs-placement="top" title="@booking.Notes">
-                                            <i class="bi bi-chat-text"></i> View Notes
+                                            View Notes
                                         </button>
                                     }
                                     else
@@ -149,7 +149,7 @@
                                         {
                                             <form asp-action="Accept" asp-route-id="@booking.BookingID" method="post" class="d-inline">
                                                 <button type="submit" class="btn btn-sm btn-success" title="Accept Booking">
-                                                    <i class="bi bi-check-lg"></i> Accept
+                                                    Accept
                                                 </button>
                                             </form>
                                         }
@@ -159,13 +159,13 @@
                                             <form asp-action="MarkArrived" asp-route-id="@booking.BookingID" method="post" class="d-inline ms-1">
                                                 <!-- IMPORTANT: This creates a wash order -->
                                                 <button type="submit" class="btn btn-sm btn-primary fw-bold" title="Customer has arrived">
-                                                    <i class="bi bi-car-front"></i> Arrived
+                                                    Arrived
                                                 </button>
                                             </form>
                                             
                                             <form asp-action="Cancel" asp-route-id="@booking.BookingID" method="post" class="d-inline ms-1" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel Booking">
-                                                    <i class="bi bi-x-lg"></i>
+
                                                 </button>
                                             </form>
                                         }

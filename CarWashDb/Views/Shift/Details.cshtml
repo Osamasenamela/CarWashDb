@@ -8,9 +8,9 @@
 
 <div class="container-fluid mt-3">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4><i class="bi bi-journal-check"></i> Shift Details — @Model.ShiftNumber</h4>
+        <h4>Shift Details — @Model.ShiftNumber</h4>
         <a href="/Shift/AllShifts" class="btn btn-secondary">
-            <i class="bi bi-arrow-left"></i> Back to All Shifts
+            Back to All Shifts
         </a>
     </div>
 
@@ -64,7 +64,7 @@
                                             <input type="hidden" name="id" value="@Model.ShiftID" />
                                             <button type="submit" class="btn btn-sm btn-outline-success"
                                                     onclick="return confirm('Mark this shift as reconciled?')">
-                                                <i class="bi bi-check"></i> Reconcile
+                                                Reconcile
                                             </button>
                                         </form>
                                     }

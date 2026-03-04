@@ -203,7 +203,7 @@
 
                         <div class="d-grid gap-2">
                             <button type="submit" class="btn btn-success btn-lg" id="btnProcess">
-                                <i class="bi bi-check-circle"></i> Process Payment
+                                Process Payment
                             </button>
                             <a href="/Order/Queue" class="btn btn-secondary">Cancel</a>
                         </div>
@@ -318,7 +318,7 @@
                 }
 
                 const submitBtn = $('#paymentForm button[type=submit]');
-                submitBtn.prop('disabled', true).html('<i class="bi bi-hourglass"></i> Processing...');
+                submitBtn.prop('disabled', true).html('Processing...');
 
                 $.ajax({
                     type: 'POST',
@@ -354,12 +354,12 @@
                             }, 2500);
                         } else {
                             alert('❌ ' + (res.message || 'Payment failed. Please try again.'));
-                            submitBtn.prop('disabled', false).html('<i class="bi bi-check-circle"></i> Process Payment');
+                            submitBtn.prop('disabled', false).html('Process Payment');
                         }
                     },
                     error: function() {
                         alert('Network error. Please try again.');
-                        submitBtn.prop('disabled', false).html('<i class="bi bi-check-circle"></i> Process Payment');
+                        submitBtn.prop('disabled', false).html('Process Payment');
                     }
                 });
             });

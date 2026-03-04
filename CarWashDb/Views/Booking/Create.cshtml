@@ -139,7 +139,7 @@
                         </div>
 
                         <div class="d-grid mt-4">
-                            <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold">
+                            <button type="submit" id="btnSubmitBooking" class="btn btn-primary btn-lg rounded-pill fw-bold">
                                 Confirm Booking
                             </button>
                         </div>
@@ -160,5 +160,20 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js"></script>
 
+    <!-- Prevent Double Submission -->
+    <script>
+        $(document).ready(function () {
+            $("form").on("submit", function () {
+                // Check if form is valid according to ASP.NET unobtrusive validation
+                if ($(this).valid()) {
+                    var btn = $("#btnSubmitBooking");
+                    btn.prop("disabled", true);
+                    btn.html("<span class='spinner-border spinner-border-sm' role='status' aria-hidden='true'></span> Processing...");
+                    return true;
+                }
+                return false;
+            });
+        });
+    </script>
 </body>
 </html>

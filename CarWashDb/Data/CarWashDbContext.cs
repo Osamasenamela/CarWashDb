@@ -34,6 +34,7 @@ namespace CarWashManagement.Data
         // In CarWashDbContext.cs
         public DbSet<Contract> Contracts { get; set; }
         public DbSet<ContractVehicle> ContractVehicles { get; set; }
+        public DbSet<ContractBillingRecord> ContractBillingRecords { get; set; }
         public DbSet<Booking> Bookings { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -309,6 +310,15 @@ namespace CarWashManagement.Data
                     .HasForeignKey(e => e.LastModifiedBy)
                     .OnDelete(DeleteBehavior.Restrict);
             });
+
+            // ============================================================
+            // GLOBAL QUERY FILTERS (SOFT DELETES)
+            // ============================================================
+            modelBuilder.Entity<Customer>().HasQueryFilter(e => !e.IsDeleted);
+            modelBuilder.Entity<Vehicle>().HasQueryFilter(e => !e.IsDeleted);
+            modelBuilder.Entity<Service>().HasQueryFilter(e => !e.IsDeleted);
+            modelBuilder.Entity<Contract>().HasQueryFilter(e => !e.IsDeleted);
+            modelBuilder.Entity<WashOrder>().HasQueryFilter(e => !e.IsDeleted);
         }
     }
 }

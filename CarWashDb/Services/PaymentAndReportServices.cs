@@ -83,10 +83,7 @@ namespace CarWashManagement.Services
                 // Update customer totals if customer exists
                 if (order.CustomerID.HasValue)
                 {
-                    var loyaltyPointsSetting = await _context.SystemSettings
-                        .FirstOrDefaultAsync(s => s.SettingKey == "LoyaltyPointsPerWash");
-
-                    var loyaltyPoints = loyaltyPointsSetting != null ? loyaltyPointsSetting.GetIntValue() : 10;
+                    var loyaltyPoints = 1;
 
                     var customer = order.Customer;
                     customer.TotalWashes += 1;
@@ -159,10 +156,7 @@ namespace CarWashManagement.Services
                 // Reverse customer totals if exists
                 if (payment.WashOrder.CustomerID.HasValue && payment.WashOrder.Customer != null)
                 {
-                    var loyaltyPointsSetting = await _context.SystemSettings
-                        .FirstOrDefaultAsync(s => s.SettingKey == "LoyaltyPointsPerWash");
-
-                    var loyaltyPoints = loyaltyPointsSetting != null ? loyaltyPointsSetting.GetIntValue() : 10;
+                    var loyaltyPoints = 1;
 
                     var customer = payment.WashOrder.Customer;
                     customer.TotalWashes = Math.Max(0, customer.TotalWashes - 1);

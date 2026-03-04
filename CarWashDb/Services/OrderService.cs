@@ -247,7 +247,14 @@ namespace CarWashManagement.Services
             var pricing = await _context.ServicePricings
                 .FirstOrDefaultAsync(sp => sp.ServiceID == serviceID && sp.VehicleTypeID == vehicleTypeID);
 
-            return pricing?.Price ?? 0;
+            if (pricing != null)
+            {
+                return pricing.Price;
+            }
+
+            // Fallback to base price
+            var service = await _context.Services.FindAsync(serviceID);
+            return service?.BasePrice ?? 0;
         }
     }
 }

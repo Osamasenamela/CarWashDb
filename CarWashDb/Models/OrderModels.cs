@@ -69,6 +69,8 @@ namespace CarWashManagement.Models
         [StringLength(500)]
         public string Notes { get; set; }
 
+        public bool IsDeleted { get; set; } = false;
+
         // Computed Properties
         [NotMapped]
         public string StatusBadgeClass

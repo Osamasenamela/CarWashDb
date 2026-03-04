@@ -40,6 +40,8 @@ namespace CarWashManagement.Models
         [Display(Name = "Commission Amount (ZAR)")]
         public decimal CommissionAmount { get; set; } = 0;
 
+        public bool IsDeleted { get; set; } = false;
+
         // Computed Properties
         [NotMapped]
         [Display(Name = "Duration Display")]

@@ -72,16 +72,33 @@
                             }
                         </td>
                         <td>
-                            <div class="btn-group" role="group">
-                                <a href="/Contract/Details/@contract.ContractID" class="btn btn-sm btn-info" title="View">
-                                    <i class="bi bi-eye"></i>
-                                </a>
-                                <a href="/Contract/WashCar/@contract.ContractID" class="btn btn-sm btn-success" title="Wash Car">
-                                    <i class="bi bi-droplet"></i>
-                                </a>
-                                <a href="/Contract/Edit/@contract.ContractID" class="btn btn-sm btn-warning" title="Edit">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    Actions
+                                </button>
+                                <ul class="dropdown-menu">
+                                    <li>
+                                        <a class="dropdown-item" href="/Contract/Details/@contract.ContractID">
+                                            View
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="/Contract/WashCar/@contract.ContractID">
+                                            Wash Car
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" href="/Contract/Edit/@contract.ContractID">
+                                            Edit
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li>
+                                        <a class="dropdown-item text-danger" href="/Contract/Delete/@contract.ContractID">
+                                            Delete
+                                        </a>
+                                    </li>
+                                </ul>
                             </div>
                         </td>
                     </tr>

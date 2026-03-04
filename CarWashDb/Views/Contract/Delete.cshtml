@@ -1,0 +1,52 @@
+@model CarWashManagement.Models.Contract
+
+@{
+    ViewData["Title"] = "Delete Contract";
+}
+
+<div class="mb-4">
+    <h2>Delete Contract: @Model.ContractNumber</h2>
+    <a href="/Contract" class="text-decoration-none">
+        Back to List
+    </a>
+</div>
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card border-danger shadow">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">Confirm Deletion</h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-warning">
+                    <strong>Warning!</strong> Are you sure you want to permanently delete the contract for <strong>@Model.CompanyName</strong>?
+                </div>
+                
+                <p>This action will also permanently remove any vehicles registered under this contract.</p>
+                
+                <dl class="row mb-4">
+                    <dt class="col-sm-4 text-muted">Contract Number</dt>
+                    <dd class="col-sm-8 fw-bold">@Model.ContractNumber</dd>
+
+                    <dt class="col-sm-4 text-muted">Company Name</dt>
+                    <dd class="col-sm-8 text-primary fw-bold">@Model.CompanyName</dd>
+                    
+                    <dt class="col-sm-4 text-muted">Status</dt>
+                    <dd class="col-sm-8">@Model.Status</dd>
+                </dl>
+
+                <form asp-action="Delete" method="post">
+                    <input type="hidden" name="id" value="@Model.ContractID" />
+                    <div class="d-flex justify-content-between border-top pt-3">
+                        <a href="/Contract" class="btn btn-secondary">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-danger px-4">
+                            Confirm Delete
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

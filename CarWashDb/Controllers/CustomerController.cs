@@ -31,6 +31,7 @@ namespace CarWashManagement.Controllers
             var customers = await _context.Customers
                 .Include(c => c.Vehicles)
                 .Include(c => c.WashOrders)
+                    .ThenInclude(o => o.Payment)
                 .OrderByDescending(c => c.LoyaltyPoints)
                 .ToListAsync();
 
@@ -129,6 +130,7 @@ namespace CarWashManagement.Controllers
             var customers = await _context.Customers
                 .Include(c => c.Vehicles)
                 .Include(c => c.WashOrders)
+                    .ThenInclude(o => o.Payment)
                 .OrderByDescending(c => c.LoyaltyPoints)
                 .ToListAsync();
 
@@ -144,11 +146,13 @@ namespace CarWashManagement.Controllers
             ws.Cells[1, 4].Value = "Email";
             ws.Cells[1, 5].Value = "License Plates";
             ws.Cells[1, 6].Value = "Total Visits";
-            ws.Cells[1, 7].Value = "Loyalty Points";
-            ws.Cells[1, 8].Value = "Tier";
-            ws.Cells[1, 9].Value = "Last Visit";
+            ws.Cells[1, 7].Value = "Cash Spent";
+            ws.Cells[1, 8].Value = "Card Spent";
+            ws.Cells[1, 9].Value = "Loyalty Points";
+            ws.Cells[1, 10].Value = "Tier";
+            ws.Cells[1, 11].Value = "Last Visit";
 
-            using (var range = ws.Cells[1, 1, 1, 9])
+            using (var range = ws.Cells[1, 1, 1, 11])
             {
                 range.Style.Font.Bold = true;
                 range.Style.Fill.PatternType = OfficeOpenXml.Style.ExcelFillStyle.Solid;
@@ -170,9 +174,14 @@ namespace CarWashManagement.Controllers
                     ? string.Join(", ", c.Vehicles.Select(v => v.NumberPlate))
                     : "";
                 ws.Cells[row, 6].Value = c.WashOrders?.Count ?? 0;
-                ws.Cells[row, 7].Value = c.LoyaltyPoints;
-                ws.Cells[row, 8].Value = tier;
-                ws.Cells[row, 9].Value = c.LastVisitDate.HasValue
+                var cashSpent = c.WashOrders?.Where(o => o.Payment != null && o.Payment.PaymentMethod == "Cash" && !o.Payment.IsVoided).Sum(o => o.Payment.Amount) ?? 0;
+                var cardSpent = c.WashOrders?.Where(o => o.Payment != null && o.Payment.PaymentMethod == "Card" && !o.Payment.IsVoided).Sum(o => o.Payment.Amount) ?? 0;
+
+                ws.Cells[row, 7].Value = cashSpent;
+                ws.Cells[row, 8].Value = cardSpent;
+                ws.Cells[row, 9].Value = c.LoyaltyPoints;
+                ws.Cells[row, 10].Value = tier;
+                ws.Cells[row, 11].Value = c.LastVisitDate.HasValue
                     ? c.LastVisitDate.Value.ToString("dd MMM yyyy")
                     : "Never";
                 row++;
@@ -184,6 +193,58 @@ namespace CarWashManagement.Controllers
             return File(stream,
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 $"Customers_{System.DateTime.Today:yyyyMMdd}.xlsx");
+        }
+        /// <summary>
+        /// Display confirmation to delete a customer
+        /// </summary>
+        public async Task<IActionResult> Delete(int id)
+        {
+            var customer = await _context.Customers
+                .Include(c => c.WashOrders)
+                .FirstOrDefaultAsync(c => c.CustomerID == id);
+
+            if (customer == null)
+            {
+                return NotFound();
+            }
+
+            return View(customer);
+        }
+
+        /// <summary>
+        /// Process customer deletion
+        /// </summary>
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var customer = await _context.Customers
+                .Include(c => c.WashOrders)
+                .Include(c => c.Vehicles)
+                .FirstOrDefaultAsync(c => c.CustomerID == id);
+
+            if (customer == null)
+            {
+                return NotFound();
+            }
+
+            // Soft Delete the Customer (preserves Wash Order history)
+            customer.IsDeleted = true;
+
+            // Cascade Soft Delete to all related vehicles
+            if (customer.Vehicles != null && customer.Vehicles.Any())
+            {
+                foreach (var vehicle in customer.Vehicles)
+                {
+                    vehicle.IsDeleted = true;
+                }
+            }
+
+            _context.Update(customer);
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = $"Customer '{customer.FullName}' deleted successfully.";
+            return RedirectToAction(nameof(Index));
         }
     }
 }

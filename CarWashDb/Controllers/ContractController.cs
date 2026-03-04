@@ -156,6 +156,11 @@ namespace CarWashManagement.Controllers
                 await _context.SaveChangesAsync();
             }
 
+            ViewBag.BillingRecords = await _context.ContractBillingRecords
+                .Where(b => b.ContractID == id)
+                .OrderByDescending(b => b.ProcessedDate)
+                .ToListAsync();
+
             return View(contract);
         }
 
@@ -262,6 +267,76 @@ namespace CarWashManagement.Controllers
                 TempData["SuccessMessage"] = "Vehicle removed successfully.";
             }
             return RedirectToAction(nameof(Details), new { id = contractId });
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> RollOverMonth(int id)
+        {
+            var contract = await _context.Contracts.FindAsync(id);
+            if (contract == null) return NotFound();
+
+            var newRecord = new ContractBillingRecord
+            {
+                ContractID = contract.ContractID,
+                BillingYear = DateTime.Now.Year,
+                BillingMonth = DateTime.Now.Month,
+                WashesAllowed = contract.WashesPerMonth,
+                WashesUsed = contract.UsedWashesThisMonth,
+                BilledAmount = contract.MonthlyAmount,
+                ProcessedDate = DateTime.Now
+            };
+
+            _context.ContractBillingRecords.Add(newRecord);
+
+            // Reset current month counter
+            contract.UsedWashesThisMonth = 0;
+            _context.Update(contract);
+
+            await _context.SaveChangesAsync();
+
+            TempData["SuccessMessage"] = $"Billing month rolled over successfully for {DateTime.Now:MMMM yyyy}.";
+            return RedirectToAction(nameof(Details), new { id = contract.ContractID });
+        }
+
+        // GET: /Contract/Delete/5
+        public async Task<IActionResult> Delete(int? id)
+        {
+            if (id == null) return NotFound();
+
+            var contract = await _context.Contracts
+                .FirstOrDefaultAsync(m => m.ContractID == id);
+
+            if (contract == null) return NotFound();
+
+            return View(contract);
+        }
+
+        // POST: /Contract/Delete/5
+        [HttpPost, ActionName("Delete")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var contract = await _context.Contracts
+                .Include(c => c.RegisteredVehicles)
+                .FirstOrDefaultAsync(m => m.ContractID == id);
+
+            if (contract == null) return NotFound();
+
+            // Soft Delete the Contract
+            contract.IsDeleted = true;
+
+            // Remove related vehicles to free up license plates for other contracts/customers
+            if (contract.RegisteredVehicles != null && contract.RegisteredVehicles.Any())
+            {
+                _context.ContractVehicles.RemoveRange(contract.RegisteredVehicles);
+            }
+
+            _context.Update(contract);
+            await _context.SaveChangesAsync();
+            
+            TempData["SuccessMessage"] = "Contract soft-deleted successfully.";
+            return RedirectToAction(nameof(Index));
         }
 
         private bool ContractExists(int id)

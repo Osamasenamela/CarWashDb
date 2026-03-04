@@ -36,25 +36,20 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("IPAddress")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("NewValues")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("OldValues")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("RecordID")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("SessionID")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -149,7 +144,6 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("nvarchar(200)");
 
                     b.Property<string>("ContactEmail")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -177,6 +171,9 @@ namespace CarWashManagement.Migrations
                     b.Property<DateTime>("EndDate")
                         .HasColumnType("datetime2");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("LastWashDate")
                         .HasColumnType("datetime2");
 
@@ -184,7 +181,6 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("Notes")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
@@ -212,6 +208,42 @@ namespace CarWashManagement.Migrations
                     b.ToTable("Contracts");
                 });
 
+            modelBuilder.Entity("CarWashManagement.Models.ContractBillingRecord", b =>
+                {
+                    b.Property<int>("RecordID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RecordID"));
+
+                    b.Property<decimal>("BilledAmount")
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("BillingMonth")
+                        .HasColumnType("int");
+
+                    b.Property<int>("BillingYear")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ContractID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ProcessedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("WashesAllowed")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WashesUsed")
+                        .HasColumnType("int");
+
+                    b.HasKey("RecordID");
+
+                    b.HasIndex("ContractID");
+
+                    b.ToTable("ContractBillingRecords");
+                });
+
             modelBuilder.Entity("CarWashManagement.Models.ContractVehicle", b =>
                 {
                     b.Property<int>("ContractVehicleID")
@@ -227,12 +259,10 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Make")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Model")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -265,6 +295,9 @@ namespace CarWashManagement.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
 
                     b.Property<string>("LastName")
                         .IsRequired()
@@ -389,7 +422,6 @@ namespace CarWashManagement.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("RoleID"));
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -421,7 +453,6 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("decimal(10,2)");
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
@@ -429,6 +460,9 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("int");
 
                     b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
                     b.Property<string>("ServiceName")
@@ -636,7 +670,6 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
@@ -681,7 +714,6 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
@@ -702,7 +734,6 @@ namespace CarWashManagement.Migrations
                         .HasColumnType("nvarchar(256)");
 
                     b.Property<string>("PhoneNumber")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -759,20 +790,20 @@ namespace CarWashManagement.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VehicleID"));
 
                     b.Property<string>("Color")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
                     b.Property<int>("CustomerID")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Make")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Model")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -807,7 +838,6 @@ namespace CarWashManagement.Migrations
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("VehicleTypeID"));
 
                     b.Property<string>("Description")
-                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -855,6 +885,9 @@ namespace CarWashManagement.Migrations
 
                     b.Property<decimal>("FinalAmount")
                         .HasColumnType("decimal(10,2)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
@@ -961,6 +994,17 @@ namespace CarWashManagement.Migrations
                         .IsRequired();
 
                     b.Navigation("Creator");
+                });
+
+            modelBuilder.Entity("CarWashManagement.Models.ContractBillingRecord", b =>
+                {
+                    b.HasOne("CarWashManagement.Models.Contract", "Contract")
+                        .WithMany()
+                        .HasForeignKey("ContractID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Contract");
                 });
 
             modelBuilder.Entity("CarWashManagement.Models.ContractVehicle", b =>
@@ -1239,8 +1283,7 @@ namespace CarWashManagement.Migrations
 
             modelBuilder.Entity("CarWashManagement.Models.WashOrder", b =>
                 {
-                    b.Navigation("Payment")
-                        .IsRequired();
+                    b.Navigation("Payment");
                 });
 #pragma warning restore 612, 618
         }

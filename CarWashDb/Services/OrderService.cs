@@ -47,21 +47,34 @@ namespace CarWashManagement.Services
                 if (!model.IsWalkIn && !string.IsNullOrEmpty(model.CustomerPhoneNumber))
                 {
                     var customer = await _context.Customers
+                        .IgnoreQueryFilters()
                         .FirstOrDefaultAsync(c => c.PhoneNumber == model.CustomerPhoneNumber);
 
-                    if (customer == null && !string.IsNullOrEmpty(model.FirstName) && !string.IsNullOrEmpty(model.LastName))
+                    if (customer == null)
                     {
-                        // Register new customer
-                        customer = new Customer
+                        if (!string.IsNullOrEmpty(model.FirstName) && !string.IsNullOrEmpty(model.LastName))
                         {
-                            FirstName = model.FirstName,
-                            LastName = model.LastName,
-                            PhoneNumber = model.CustomerPhoneNumber,
-                            Email = model.Email,
-                            RegisteredDate = DateTime.Now
-                        };
+                            // Register new customer
+                            customer = new Customer
+                            {
+                                FirstName = model.FirstName,
+                                LastName = model.LastName,
+                                PhoneNumber = model.CustomerPhoneNumber,
+                                Email = model.Email,
+                                RegisteredDate = DateTime.Now
+                            };
 
-                        _context.Customers.Add(customer);
+                            _context.Customers.Add(customer);
+                            await _context.SaveChangesAsync();
+                        }
+                    }
+                    else if (customer.IsDeleted)
+                    {
+                        // Restore soft-deleted customer
+                        customer.IsDeleted = false;
+                        if (!string.IsNullOrEmpty(model.FirstName)) customer.FirstName = model.FirstName;
+                        if (!string.IsNullOrEmpty(model.LastName)) customer.LastName = model.LastName;
+                        if (!string.IsNullOrEmpty(model.Email)) customer.Email = model.Email;
                         await _context.SaveChangesAsync();
                     }
 
@@ -73,6 +86,7 @@ namespace CarWashManagement.Services
                         if (!string.IsNullOrEmpty(model.VehicleNumberPlate))
                         {
                             var vehicle = await _context.Vehicles
+                                .IgnoreQueryFilters()
                                 .FirstOrDefaultAsync(v => v.NumberPlate == model.VehicleNumberPlate);
 
                             if (vehicle == null)
@@ -93,6 +107,18 @@ namespace CarWashManagement.Services
                                 _context.Vehicles.Add(vehicle);
                                 var savedLines = await _context.SaveChangesAsync();
                                 System.Diagnostics.Debug.WriteLine($"[DEBUG-VEHICLE] Saved DB Lines: {savedLines}");
+                            }
+                            else if (vehicle.IsDeleted)
+                            {
+                                // Restore soft-deleted vehicle
+                                vehicle.IsDeleted = false;
+                                vehicle.CustomerID = customer.CustomerID;
+                                vehicle.VehicleTypeID = model.VehicleTypeID;
+                                if (!string.IsNullOrEmpty(model.VehicleMake)) vehicle.Make = model.VehicleMake;
+                                if (!string.IsNullOrEmpty(model.VehicleModel)) vehicle.Model = model.VehicleModel;
+                                if (!string.IsNullOrEmpty(model.VehicleColor)) vehicle.Color = model.VehicleColor;
+                                if (model.VehicleYear.HasValue) vehicle.Year = model.VehicleYear;
+                                await _context.SaveChangesAsync();
                             }
 
                             vehicleID = vehicle.VehicleID;
@@ -155,7 +181,8 @@ namespace CarWashManagement.Services
                 }
                 
                 await transaction.RollbackAsync();
-                return (false, $"Error creating order: {ex.Message}", 0);
+                var errorMessage = ex.InnerException != null ? ex.InnerException.Message : ex.Message;
+                return (false, $"Error creating order: {errorMessage}", 0);
             }
         }
 

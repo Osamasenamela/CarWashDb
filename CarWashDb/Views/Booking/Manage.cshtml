@@ -130,6 +130,10 @@
                                     {
                                         <span class="badge bg-danger"><i class="bi bi-x-circle"></i> Cancelled</span>
                                     }
+                                    else if (booking.Status == "Rejected")
+                                    {
+                                        <span class="badge bg-danger"><i class="bi bi-dash-circle"></i> Rejected</span>
+                                    }
                                 </td>
                                 <td>
                                     @if (!string.IsNullOrEmpty(booking.Notes))
@@ -152,9 +156,14 @@
                                                     Accept
                                                 </button>
                                             </form>
+                                            <form asp-action="Reject" asp-route-id="@booking.BookingID" method="post" class="d-inline ms-1" onsubmit="return confirm('Are you sure you want to reject this booking?');">
+                                                <button type="submit" class="btn btn-sm btn-danger" title="Reject Booking">
+                                                    Reject
+                                                </button>
+                                            </form>
                                         }
 
-                                        @if (booking.Status == "Confirmed" || booking.Status == "Pending")
+                                        @if (booking.Status == "Confirmed")
                                         {
                                             <form asp-action="MarkArrived" asp-route-id="@booking.BookingID" method="post" class="d-inline ms-1">
                                                 <!-- IMPORTANT: This creates a wash order -->
@@ -165,7 +174,7 @@
                                             
                                             <form asp-action="Cancel" asp-route-id="@booking.BookingID" method="post" class="d-inline ms-1" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Cancel Booking">
-
+                                                    Cancel
                                                 </button>
                                             </form>
                                         }

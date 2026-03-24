@@ -70,6 +70,12 @@ namespace CarWashManagement.Controllers
         {
             ViewBag.VehicleTypes = new SelectList(await _context.VehicleTypes.ToListAsync(), "VehicleTypeID", "TypeName");
             ViewBag.Services = new SelectList(await _context.Services.ToListAsync(), "ServiceID", "ServiceName");
+
+            var pricings = await _context.ServicePricings.Select(p => new { p.ServiceID, p.VehicleTypeID, p.Price }).ToListAsync();
+            var basePrices = await _context.Services.Select(s => new { s.ServiceID, s.BasePrice }).ToListAsync();
+
+            ViewBag.PricingsJson = System.Text.Json.JsonSerializer.Serialize(pricings);
+            ViewBag.BasePricesJson = System.Text.Json.JsonSerializer.Serialize(basePrices);
         }
 
         // ==========================================
@@ -118,6 +124,20 @@ namespace CarWashManagement.Controllers
                 booking.Status = "Cancelled";
                 await _context.SaveChangesAsync();
                 TempData["Success"] = $"Booking #{id} for {booking.CustomerName} cancelled.";
+            }
+            return RedirectToAction(nameof(Manage));
+        }
+
+        [Authorize(Roles = "Owner,Manager,Cashier")]
+        [HttpPost]
+        public async Task<IActionResult> Reject(int id)
+        {
+            var booking = await _context.Bookings.FindAsync(id);
+            if (booking != null && booking.Status == "Pending")
+            {
+                booking.Status = "Rejected";
+                await _context.SaveChangesAsync();
+                TempData["Success"] = $"Booking request #{id} for {booking.CustomerName} was rejected.";
             }
             return RedirectToAction(nameof(Manage));
         }

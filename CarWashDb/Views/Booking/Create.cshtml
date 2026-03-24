@@ -112,6 +112,9 @@
                                 </select>
                                 <span asp-validation-for="ServiceID" class="text-danger small"></span>
                             </div>
+                            <div class="col-12 text-center mt-3">
+                                <h5>Estimated Price: <span id="estimatedPrice" class="text-success fw-bold">R0.00</span></h5>
+                            </div>
                         </div>
 
                         <h5 class="mb-3 text-primary border-bottom pb-2">3. Date & Time</h5>
@@ -173,6 +176,37 @@
                 }
                 return false;
             });
+
+            // Dynamic Pricing Logic
+            var pricings = @Html.Raw(ViewBag.PricingsJson ?? "[]");
+            var basePrices = @Html.Raw(ViewBag.BasePricesJson ?? "[]");
+
+            function updatePrice() {
+                var serviceId = parseInt($("#ServiceID").val());
+                var vehicleTypeId = parseInt($("#VehicleTypeID").val());
+                
+                if (isNaN(serviceId)) {
+                    $("#estimatedPrice").text("R0.00");
+                    return;
+                }
+                
+                var price = 0;
+                var basePriceEntry = basePrices.find(b => b.ServiceID === serviceId);
+                if (basePriceEntry) {
+                    price = basePriceEntry.BasePrice;
+                }
+                
+                if (!isNaN(vehicleTypeId)) {
+                    var specificPricing = pricings.find(p => p.ServiceID === serviceId && p.VehicleTypeID === vehicleTypeId);
+                    if (specificPricing) {
+                        price = specificPricing.Price;
+                    }
+                }
+                
+                $("#estimatedPrice").text("R" + price.toFixed(2));
+            }
+
+            $("#ServiceID, #VehicleTypeID").change(updatePrice);
         });
     </script>
 </body>

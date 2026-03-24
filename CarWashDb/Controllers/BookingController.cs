@@ -174,7 +174,10 @@ namespace CarWashManagement.Controllers
                 };
 
                 // Find or create customer
-                var customer = await _context.Customers.FirstOrDefaultAsync(c => c.PhoneNumber == booking.PhoneNumber);
+                var customer = await _context.Customers
+                    .IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(c => c.PhoneNumber == booking.PhoneNumber);
+                
                 if (customer == null)
                 {
                     // Split FullName into First and Last names
@@ -192,6 +195,11 @@ namespace CarWashManagement.Controllers
                     };
                     _context.Customers.Add(customer);
                     await _context.SaveChangesAsync(); // Save to get ID
+                }
+                else if (customer.IsDeleted)
+                {
+                    customer.IsDeleted = false;
+                    await _context.SaveChangesAsync();
                 }
                 washOrder.CustomerID = customer.CustomerID;
 
